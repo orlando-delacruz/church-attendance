@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { label: 'Dashboard', path: '/dashboard', icon: 'mdi:view-dashboard-outline' },
   { label: 'Attendance', path: '/attendance/take', icon: 'mdi:calendar-check-outline' },
   { label: 'Members', path: '/members', icon: 'mdi:account-group-outline' },
+  { label: 'Families', path: '/families', icon: 'mdi:home-group' },
   { label: 'History', path: '/history', icon: 'mdi:history' },
 ]
 
