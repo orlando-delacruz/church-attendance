@@ -1,5 +1,5 @@
 // src/pages/TakeAttendancePage/TakeAttendancePage.jsx
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -16,61 +16,79 @@ function TakeAttendancePage() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
-  // Single state object — avoids cascading setState calls
-  const [attendance, setAttendance] = useState({ presentIds: [], isUpdate: false, loadedDate: null })
+
+  // Track whether the current presentIds were loaded from an existing session
+  const [isUpdate, setIsUpdate] = useState(false)
+  const [presentIds, setPresentIds] = useState([])
+  // Track which date we last loaded from, to avoid re-applying stale query data
+  const [loadedDate, setLoadedDate] = useState(null)
 
   const todayFormatted = new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', {
     month: 'long', day: 'numeric', year: 'numeric',
   })
 
-  const { data: members = [], isLoading } = useQuery({
+  const { data: members = [], isLoading: membersLoading } = useQuery({
     queryKey: ['members'],
     queryFn: getMembers,
   })
 
-  // eslint-disable-next-line no-unused-vars
-  const { data: todaySession } = useQuery({
+  const { data: todaySession, isLoading: sessionLoading } = useQuery({
     queryKey: ['today-session', selectedDate],
     queryFn: () => getTodaySession(selectedDate),
-    // onSuccess replaces the useEffect — runs outside of render, no cascading issue
-    onSuccess: (session) => {
-      setAttendance({
-        isUpdate: !!session,
-        loadedDate: selectedDate,
-        presentIds: session
-          ? (session.attendance_records?.filter((r) => r.present).map((r) => r.member_id) || [])
-          : [],
-      })
-    },
+    // Always refetch when date changes — don't use stale cache
+    staleTime: 0,
   })
 
-  // When date changes and there's no session yet, reset immediately in the handler
+  // useEffect is the reliable way to react to query data in React Query v4/v5
+  // Runs whenever todaySession or selectedDate changes
+  useEffect(() => {
+    // Only apply if this result matches the currently selected date (avoid stale updates)
+    if (loadedDate === selectedDate) return
+
+    if (todaySession === undefined) return // still loading
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoadedDate(selectedDate)
+
+    if (todaySession) {
+      // Existing session found — load its present member IDs and mark as update
+      const existingIds = todaySession.attendance_records
+        ?.filter((r) => r.present)
+        .map((r) => r.member_id) || []
+      setPresentIds(existingIds)
+      setIsUpdate(true)
+    } else {
+      // No session for this date — start fresh
+      setPresentIds([])
+      setIsUpdate(false)
+    }
+  }, [todaySession, selectedDate, loadedDate])
+
   const handleDateChange = (newDate) => {
     setSelectedDate(newDate)
-    setAttendance({ presentIds: [], isUpdate: false, loadedDate: newDate })
+    // Reset immediately so UI doesn't flash old state while new query loads
+    setPresentIds([])
+    setIsUpdate(false)
+    setLoadedDate(null)
+    // Invalidate so React Query refetches for the new date
+    queryClient.invalidateQueries(['today-session', newDate])
   }
 
-  const { presentIds, isUpdate } = attendance
-
   const toggleMember = (memberId) => {
-    setAttendance((prev) => ({
-      ...prev,
-      presentIds: prev.presentIds.includes(memberId)
-        ? prev.presentIds.filter((id) => id !== memberId)
-        : [...prev.presentIds, memberId],
-    }))
+    setPresentIds((prev) =>
+      prev.includes(memberId)
+        ? prev.filter((id) => id !== memberId)
+        : [...prev, memberId]
+    )
   }
 
   const toggleFamily = (familyMembers) => {
     const familyIds = familyMembers.map((m) => m.id)
-    setAttendance((prev) => {
-      const allPresent = familyIds.every((id) => prev.presentIds.includes(id))
-      return {
-        ...prev,
-        presentIds: allPresent
-          ? prev.presentIds.filter((id) => !familyIds.includes(id))
-          : [...new Set([...prev.presentIds, ...familyIds])],
-      }
+    setPresentIds((prev) => {
+      const allPresent = familyIds.every((id) => prev.includes(id))
+      return allPresent
+        ? prev.filter((id) => !familyIds.includes(id))
+        : [...new Set([...prev, ...familyIds])]
     })
   }
 
@@ -132,6 +150,8 @@ function TakeAttendancePage() {
       })
     },
   })
+
+  const isLoading = membersLoading || sessionLoading
 
   return (
     <Layout>
