@@ -261,20 +261,24 @@ function MembersPage() {
                     <S.Overlay>
                         <S.ModalCard>
                             <S.ModalTitle>Add New Member</S.ModalTitle>
-                            <S.ModalSelect value={selectedFamilyId} onChange={(e) => setSelectedFamilyId(e.target.value)}>
-                                <option value="">Select family...</option>
-                                {families.map((f) => <option key={f.id} value={f.id}>{f.family_name}</option>)}
-                            </S.ModalSelect>
+                            <S.SelectWrapper>
+                                <S.ModalSelect value={selectedFamilyId} onChange={(e) => setSelectedFamilyId(e.target.value)}>
+                                    <option value="">Select family...</option>
+                                    {families.map((f) => <option key={f.id} value={f.id}>{f.family_name}</option>)}
+                                </S.ModalSelect>
+                            </S.SelectWrapper>
                             <S.ModalInput
                                 placeholder="Member name..."
                                 value={newMemberName}
                                 onChange={(e) => setNewMemberName(e.target.value)}
                             />
-                            <S.ModalSelect value={newMemberCategory} onChange={(e) => setNewMemberCategory(e.target.value)}>
-                                <option value="Youth">Youth</option>
-                                <option value="Adult">Adult</option>
-                                <option value="Children">Children</option>
-                            </S.ModalSelect>
+                            <S.SelectWrapper>
+                                <S.ModalSelect value={newMemberCategory} onChange={(e) => setNewMemberCategory(e.target.value)}>
+                                    <option value="Youth">Youth</option>
+                                    <option value="Adult">Adult</option>
+                                    <option value="Children">Children</option>
+                                </S.ModalSelect>
+                            </S.SelectWrapper>
                             <S.ModalButtons>
                                 <S.ModalCancel onClick={() => setShowAddMember(false)}>Cancel</S.ModalCancel>
                                 <S.ModalConfirm onClick={() => handleAddMember()} disabled={!newMemberName || !selectedFamilyId}>Add</S.ModalConfirm>
@@ -306,20 +310,24 @@ function MembersPage() {
                     <S.Overlay>
                         <S.ModalCard>
                             <S.ModalTitle>Edit Member</S.ModalTitle>
-                            <S.ModalSelect value={editMemberFamilyId} onChange={(e) => setEditMemberFamilyId(e.target.value)}>
-                                <option value="">Select family...</option>
-                                {families.map((f) => <option key={f.id} value={f.id}>{f.family_name}</option>)}
-                            </S.ModalSelect>
+                            <S.SelectWrapper>
+                                <S.ModalSelect value={editMemberFamilyId} onChange={(e) => setEditMemberFamilyId(e.target.value)}>
+                                    <option value="">Select family...</option>
+                                    {families.map((f) => <option key={f.id} value={f.id}>{f.family_name}</option>)}
+                                </S.ModalSelect>
+                            </S.SelectWrapper>
                             <S.ModalInput
                                 placeholder="Member name..."
                                 value={editMemberName}
                                 onChange={(e) => setEditMemberName(e.target.value)}
                             />
-                            <S.ModalSelect value={editMemberCategory} onChange={(e) => setEditMemberCategory(e.target.value)}>
-                                <option value="Youth">Youth</option>
-                                <option value="Adult">Adult</option>
-                                <option value="Children">Children</option>
-                            </S.ModalSelect>
+                            <S.SelectWrapper>
+                                <S.ModalSelect value={editMemberCategory} onChange={(e) => setEditMemberCategory(e.target.value)}>
+                                    <option value="Youth">Youth</option>
+                                    <option value="Adult">Adult</option>
+                                    <option value="Children">Children</option>
+                                </S.ModalSelect>
+                            </S.SelectWrapper>
                             <S.ModalButtons>
                                 <S.ModalCancel onClick={() => setShowEditMember(false)}>Cancel</S.ModalCancel>
                                 <S.ModalConfirm onClick={() => handleEditMember()} disabled={!editMemberName || !editMemberFamilyId}>Save</S.ModalConfirm>

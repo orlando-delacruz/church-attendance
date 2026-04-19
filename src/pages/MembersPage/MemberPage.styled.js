@@ -1,4 +1,4 @@
-// src/pages/MembersPage.styles.js
+// src/pages/MemberPage.styled.js
 import styled from 'styled-components'
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
@@ -80,9 +80,6 @@ export const PageSubtitle = styled.p`
 
 export const SearchRow = styled.div`
   padding: 0 0 25px;
-
-  ${({ theme }) => theme.media.md} {   padding: 0 0 25px;
- }
 `
 
 export const SearchWrap = styled.div`
@@ -205,7 +202,6 @@ export const AddRow = styled.div`
 
   ${({ theme }) => theme.media.sm} {
     width: 100%;
-    
   }
 `
 
@@ -406,31 +402,83 @@ export const ModalTitle = styled.h3`
 `
 
 export const ModalInput = styled.input`
-  padding: 10px 14px;
-  border: 1px solid ${({ theme }) => theme.borderInput};
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid ${({ theme }) => theme.borderInput};
   border-radius: ${({ theme }) => theme.radius.md};
   font-family: ${({ theme }) => theme.typography.fontBody};
   font-size: ${({ theme }) => theme.typography.size.base};
   outline: none;
   color: ${({ theme }) => theme.textPrimary};
-  transition: border-color 0.2s;
+  background: #ffffff;
+  box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s;
 
   &::placeholder { color: ${({ theme }) => theme.textMuted}; }
-  &:focus { border-color: ${({ theme }) => theme.primary}; }
+
+  &:focus {
+    border-color: ${({ theme }) => theme.primary};
+    box-shadow: 0 0 0 3px ${({ theme }) => theme.primaryLight}55;
+  }
+`
+
+// ─── Custom Select wrapper ────────────────────────────────────────────────────
+// Wraps the native <select> to allow full custom styling of the chevron arrow
+
+export const SelectWrapper = styled.div`
+  position: relative;
+  width: 100%;
+
+  /* Custom chevron arrow rendered via pseudo-element */
+  &::after {
+    content: '';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid ${({ theme }) => theme.primary};
+    pointer-events: none;
+  }
 `
 
 export const ModalSelect = styled.select`
-  padding: 10px 14px;
-  border: 1px solid ${({ theme }) => theme.borderInput};
+  width: 100%;
+  padding: 11px 40px 11px 14px;   /* right padding leaves room for the custom arrow */
+  border: 1.5px solid ${({ theme }) => theme.borderInput};
   border-radius: ${({ theme }) => theme.radius.md};
   font-family: ${({ theme }) => theme.typography.fontBody};
   font-size: ${({ theme }) => theme.typography.size.base};
-  outline: none;
-  background: #ffffff;
   color: ${({ theme }) => theme.textPrimary};
+  background: #ffffff;
+  box-sizing: border-box;
+  outline: none;
   cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
 
-  &:focus { border-color: ${({ theme }) => theme.primary}; }
+  /* Hide the native browser arrow on all major browsers */
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  &:focus {
+    border-color: ${({ theme }) => theme.primary};
+    box-shadow: 0 0 0 3px ${({ theme }) => theme.primaryLight}55;
+  }
+
+  /* Style the placeholder option */
+  option[value=''] {
+    color: ${({ theme }) => theme.textMuted};
+  }
+
+  option {
+    color: ${({ theme }) => theme.textPrimary};
+    background: #ffffff;
+    padding: 8px 14px;
+  }
 `
 
 export const ModalButtons = styled.div`
@@ -441,22 +489,25 @@ export const ModalButtons = styled.div`
 
 export const ModalCancel = styled.button`
   flex: 1;
-  padding: 10px;
-  border: 1px solid ${({ theme }) => theme.borderInput};
+  padding: 11px;
+  border: 1.5px solid ${({ theme }) => theme.borderInput};
   background: #ffffff;
   border-radius: ${({ theme }) => theme.radius.md};
   font-family: ${({ theme }) => theme.typography.fontBody};
   font-size: ${({ theme }) => theme.typography.size.base};
   color: ${({ theme }) => theme.textSecondary};
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.2s, border-color 0.2s;
 
-  &:hover { background: #f3f4f6; }
+  &:hover {
+    background: #f3f4f6;
+    border-color: #9ca3af;
+  }
 `
 
 export const ModalConfirm = styled.button`
   flex: 1;
-  padding: 10px;
+  padding: 11px;
   background: ${({ theme }) => theme.primary};
   color: #ffffff;
   border: none;
