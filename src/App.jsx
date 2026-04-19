@@ -8,6 +8,8 @@ import MembersPage from './pages/MembersPage'
 import HistoryPage from './pages/HistoryPage'
 import HistoryDetailPage from './pages/HistoryDetailPage'
 import FamilyPage from './pages/FamilyPage'
+import InstallPrompt from './components/InstallPrompt'  // ← dagdag
+
 function ProtectedRoute({ user, children }) {
   if (!user) {
     window.location.href = '/login'
@@ -39,6 +41,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <InstallPrompt />
       <Routes>
         <Route path="/login" element={<LoginPage user={user} />} />
         <Route path="/dashboard" element={
@@ -56,14 +59,16 @@ function App() {
             <MembersPage />
           </ProtectedRoute>
         } />
-        <Route path="/families" element={<FamilyPage />} />
-
+        <Route path="/families" element={
+          <ProtectedRoute user={user}>
+            <FamilyPage />
+          </ProtectedRoute>
+        } />
         <Route path="/history" element={
           <ProtectedRoute user={user}>
             <HistoryPage />
           </ProtectedRoute>
         } />
-
         <Route path="/history/:sessionId" element={
           <ProtectedRoute user={user}>
             <HistoryDetailPage />

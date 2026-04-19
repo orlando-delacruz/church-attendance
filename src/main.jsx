@@ -11,8 +11,14 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <AppThemeProvider>
-        <App />  {/* ← App.jsx na ang may BrowserRouter, huwag dagdag dito */}
+        <App />
       </AppThemeProvider>
     </QueryClientProvider>
   </React.StrictMode>
 )
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+  })
+}
