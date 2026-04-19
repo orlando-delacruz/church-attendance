@@ -1,8 +1,9 @@
-// src\pages\MembersPage.jsx
+// src/pages/MembersPage.jsx
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import Swal from 'sweetalert2'
 import Layout from '../components/Layout'
 import { getFamilies, addFamily, editFamily, addMember, editMember, deleteMember, deleteFamily } from '../services/membersService'
 
@@ -38,6 +39,13 @@ function MembersPage() {
             queryClient.invalidateQueries(['families'])
             setNewFamilyName('')
             setShowAddFamily(false)
+            Swal.fire({
+                icon: 'success',
+                title: 'Family Added!',
+                showConfirmButton: false,
+                timer: 1500,
+                timerProgressBar: true,
+            })
         }
     })
 
@@ -49,6 +57,13 @@ function MembersPage() {
             setNewMemberName('')
             setSelectedFamilyId('')
             setShowAddMember(false)
+            Swal.fire({
+                icon: 'success',
+                title: 'Member Added!',
+                showConfirmButton: false,
+                timer: 1500,
+                timerProgressBar: true,
+            })
         }
     })
 
@@ -57,6 +72,13 @@ function MembersPage() {
         onSuccess: () => {
             queryClient.invalidateQueries(['families'])
             queryClient.invalidateQueries(['members'])
+            Swal.fire({
+                icon: 'success',
+                title: 'Member Deleted!',
+                showConfirmButton: false,
+                timer: 1500,
+                timerProgressBar: true,
+            })
         }
     })
 
@@ -64,6 +86,13 @@ function MembersPage() {
         mutationFn: (familyId) => deleteFamily(familyId),
         onSuccess: () => {
             queryClient.invalidateQueries(['families'])
+            Swal.fire({
+                icon: 'success',
+                title: 'Family Deleted!',
+                showConfirmButton: false,
+                timer: 1500,
+                timerProgressBar: true,
+            })
         }
     })
 
@@ -73,6 +102,13 @@ function MembersPage() {
             queryClient.invalidateQueries(['families'])
             setShowEditFamily(false)
             setEditingFamily(null)
+            Swal.fire({
+                icon: 'success',
+                title: 'Family Updated!',
+                showConfirmButton: false,
+                timer: 1500,
+                timerProgressBar: true,
+            })
         }
     })
 
@@ -83,8 +119,47 @@ function MembersPage() {
             queryClient.invalidateQueries(['members'])
             setShowEditMember(false)
             setEditingMember(null)
+            Swal.fire({
+                icon: 'success',
+                title: 'Member Updated!',
+                showConfirmButton: false,
+                timer: 1500,
+                timerProgressBar: true,
+            })
         }
     })
+
+    const confirmDeleteMember = async (member) => {
+        const result = await Swal.fire({
+            title: 'Delete Member?',
+            text: `"${member.name}" will be permanently removed.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'Yes, delete!',
+            cancelButtonText: 'Cancel',
+        })
+        if (result.isConfirmed) {
+            handleDeleteMember(member.id)
+        }
+    }
+
+    const confirmDeleteFamily = async (family) => {
+        const result = await Swal.fire({
+            title: 'Delete Family?',
+            text: `"${family.family_name}" and all its members will be permanently removed.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'Yes, delete!',
+            cancelButtonText: 'Cancel',
+        })
+        if (result.isConfirmed) {
+            handleDeleteFamily(family.id)
+        }
+    }
 
     const filteredFamilies = families.map((family) => ({
         ...family,
@@ -209,8 +284,6 @@ function MembersPage() {
                 <Modal>
                     <ModalCard>
                         <ModalTitle>Edit Member</ModalTitle>
-
-                        {/* ← Dagdag na ito */}
                         <ModalSelect
                             value={editMemberFamilyId}
                             onChange={(e) => setEditMemberFamilyId(e.target.value)}
@@ -220,7 +293,6 @@ function MembersPage() {
                                 <option key={f.id} value={f.id}>{f.family_name}</option>
                             ))}
                         </ModalSelect>
-
                         <ModalInput
                             placeholder="Member name..."
                             value={editMemberName}
@@ -238,7 +310,7 @@ function MembersPage() {
                             <ModalCancel onClick={() => setShowEditMember(false)}>Cancel</ModalCancel>
                             <ModalConfirm
                                 onClick={() => handleEditMember()}
-                                disabled={!editMemberName || !editMemberFamilyId} // ← isama sa disabled check
+                                disabled={!editMemberName || !editMemberFamilyId}
                             >
                                 Save
                             </ModalConfirm>
@@ -246,6 +318,7 @@ function MembersPage() {
                     </ModalCard>
                 </Modal>
             )}
+
             {isLoading && <LoadingText>Loading members...</LoadingText>}
 
             <MemberList>
@@ -259,11 +332,9 @@ function MembersPage() {
                                     setEditFamilyName(family.family_name)
                                     setShowEditFamily(true)
                                 }}>✏️</EditButton>
-                                <DeleteFamilyButton onClick={() => {
-                                    if (window.confirm(`Delete ${family.family_name}? Lahat ng members nito ay mabubura.`)) {
-                                        handleDeleteFamily(family.id)
-                                    }
-                                }}>🗑</DeleteFamilyButton>
+                                <DeleteFamilyButton onClick={() => confirmDeleteFamily(family)}>
+                                    🗑
+                                </DeleteFamilyButton>
                             </ActionButtons>
                         </FamilyHeader>
                         {family.members.map((member) => (
@@ -279,13 +350,10 @@ function MembersPage() {
                                         setEditMemberCategory(member.category)
                                         setEditMemberFamilyId(member.family_id)
                                         setShowEditMember(true)
-
                                     }}>✏️</EditButton>
-                                    <DeleteButton onClick={() => {
-                                        if (window.confirm(`Delete ${member.name}?`)) {
-                                            handleDeleteMember(member.id)
-                                        }
-                                    }}>🗑</DeleteButton>
+                                    <DeleteButton onClick={() => confirmDeleteMember(member)}>
+                                        🗑
+                                    </DeleteButton>
                                 </ActionButtons>
                             </MemberItem>
                         ))}

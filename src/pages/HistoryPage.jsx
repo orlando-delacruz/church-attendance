@@ -1,26 +1,50 @@
-//src/pages/HistoryPage.jsx
+// src/pages/HistoryPage.jsx
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import Layout from '../components/Layout'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import Swal from 'sweetalert2'
 import { getAllSessions, deleteSession } from '../services/historyService'
 
 function HistoryPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const { data: sessions = [], isLoading } = useQuery({
     queryKey: ['all-sessions'],
     queryFn: getAllSessions,
   })
 
-  const queryClient = useQueryClient()
-
   const { mutate: handleDeleteSession } = useMutation({
     mutationFn: (sessionId) => deleteSession(sessionId),
     onSuccess: () => {
       queryClient.invalidateQueries(['all-sessions'])
+      queryClient.invalidateQueries(['recent-sessions'])
+      Swal.fire({
+        icon: 'success',
+        title: 'Session Deleted!',
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      })
     }
   })
+
+  const confirmDeleteSession = async (session) => {
+    const result = await Swal.fire({
+      title: 'Delete Session?',
+      text: `Attendance record for ${formatDate(session.date)} will be permanently removed.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Yes, delete!',
+      cancelButtonText: 'Cancel',
+    })
+    if (result.isConfirmed) {
+      handleDeleteSession(session.id)
+    }
+  }
 
   const computeTotals = (session) => {
     const records = session.attendance_records?.filter(r => r.present) || []
@@ -61,10 +85,8 @@ function HistoryPage() {
               <ChevronIcon>›</ChevronIcon>
               <DeleteSessionButton
                 onClick={(e) => {
-                  e.stopPropagation() // ← para hindi mag-navigate
-                  if (window.confirm(`Delete session on ${formatDate(session.date)}?`)) {
-                    handleDeleteSession(session.id)
-                  }
+                  e.stopPropagation()
+                  confirmDeleteSession(session)
                 }}
               >
                 🗑
@@ -152,12 +174,6 @@ const ChevronIcon = styled.span`
   color: #9ca3af;
 `
 
-const LoadingText = styled.p`
-  color: #6b7280;
-  text-align: center;
-  padding: 20px;
-`
-
 const DeleteSessionButton = styled.button`
   background: none;
   border: none;
@@ -170,5 +186,10 @@ const DeleteSessionButton = styled.button`
   transform: translateY(-50%);
 `
 
+const LoadingText = styled.p`
+  color: #6b7280;
+  text-align: center;
+  padding: 20px;
+`
 
 export default HistoryPage

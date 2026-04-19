@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import Swal from 'sweetalert2'
 import Layout from '../components/Layout'
 import { getMembers, getOrCreateSession, getTodaySession, saveAttendance } from '../services/attendanceService'
 
@@ -19,13 +20,11 @@ function TakeAttendancePage() {
     month: 'long', day: 'numeric', year: 'numeric'
   })
 
-  // Kunin lahat ng members
   const { data: members = [], isLoading } = useQuery({
     queryKey: ['members'],
     queryFn: getMembers,
   })
 
-  // Kunin existing session para sa selectedDate
   const { data: todaySession } = useQuery({
     queryKey: ['today-session', selectedDate],
     queryFn: () => getTodaySession(selectedDate),
@@ -48,7 +47,6 @@ function TakeAttendancePage() {
     }
   }, [todaySession])
 
-  // I-group ang members by family
   const groupedMembers = useMemo(() => {
     const filtered = members.filter((m) => {
       const matchSearch = m.name.toLowerCase().includes(search.toLowerCase())
@@ -64,7 +62,6 @@ function TakeAttendancePage() {
     }, {})
   }, [members, search, filter])
 
-  // Toggle individual member
   const toggleMember = (memberId) => {
     setPresentIds((prev) =>
       prev.includes(memberId)
@@ -73,7 +70,6 @@ function TakeAttendancePage() {
     )
   }
 
-  // Toggle entire family
   const toggleFamily = (familyMembers) => {
     const familyIds = familyMembers.map(m => m.id)
     const allPresent = familyIds.every(id => presentIds.includes(id))
@@ -85,19 +81,16 @@ function TakeAttendancePage() {
     }
   }
 
-  // Check kung lahat ng family members ay present
   const isFamilyAllPresent = (familyMembers) => {
     return familyMembers.every(m => presentIds.includes(m.id))
   }
 
-  // Check kung may kahit isa sa family na present (partial)
   const isFamilyPartial = (familyMembers) => {
     const somePresent = familyMembers.some(m => presentIds.includes(m.id))
     const notAll = !familyMembers.every(m => presentIds.includes(m.id))
     return somePresent && notAll
   }
 
-  // Compute totals
   const totals = useMemo(() => {
     const presentMembers = members.filter((m) => presentIds.includes(m.id))
     return {
@@ -108,7 +101,6 @@ function TakeAttendancePage() {
     }
   }, [presentIds, members])
 
-  // Save attendance
   const { mutate: submitAttendance, isLoading: isSaving } = useMutation({
     mutationFn: async () => {
       const session = await getOrCreateSession(selectedDate)
@@ -117,10 +109,23 @@ function TakeAttendancePage() {
     onSuccess: () => {
       queryClient.invalidateQueries(['recent-sessions'])
       queryClient.invalidateQueries(['today-session'])
-      navigate('/dashboard')
+      Swal.fire({
+        icon: 'success',
+        title: isUpdate ? 'Attendance Updated!' : 'Attendance Saved!',
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      }).then(() => {
+        navigate('/dashboard')
+      })
     },
     onError: (error) => {
-      alert('Error saving attendance: ' + error.message)
+      Swal.fire({
+        icon: 'error',
+        title: 'Error!',
+        text: error.message,
+        confirmButtonColor: '#4f46e5',
+      })
     }
   })
 
@@ -163,8 +168,6 @@ function TakeAttendancePage() {
       <MemberList>
         {Object.entries(groupedMembers).map(([familyName, familyMembers]) => (
           <FamilyGroup key={familyName}>
-
-            {/* Family Header with Checkbox */}
             <FamilyHeader onClick={() => toggleFamily(familyMembers)}>
               <FamilyName>{familyName}</FamilyName>
               <FamilyCheckbox
