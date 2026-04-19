@@ -28,6 +28,11 @@ export const TopBar = styled.header`
   display: flex;
   justify-content: space-between;
   align-items: center;
+  position: fixed;
+  width: 100%;
+  top: 0;
+  left: 0;
+  z-index: 999;
 
   @media (min-width: 768px) {
     display: none;
@@ -238,6 +243,7 @@ export const LogoutButton = styled.button`
 export const Content = styled.main`
   flex: 1;
   padding: 20px;
+  padding-top: 80px;
 
   @media (min-width: 768px) {
     padding: 28px 32px;
