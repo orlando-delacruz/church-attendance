@@ -136,7 +136,7 @@ function TakeAttendancePage() {
   return (
     <Layout>
       {/* ── Back ── */}
-      <S.BackButton onClick={() => navigate('/dashboard')}>
+      <S.BackButton onClick={() => navigate(-1)}>
         <span className="icon-bg">
           <Icon icon="mdi:chevron-left" width={14} height={14} color="#ffffff" />
         </span>

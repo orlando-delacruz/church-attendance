@@ -67,7 +67,7 @@ function HistoryPage() {
       <S.PageWrapper>
 
         {/* Back */}
-        <S.BackButton onClick={() => navigate('/dashboard')}>
+        <S.BackButton onClick={() => navigate(-1)}>
           <S.BackIconWrap>
             <Icon icon="mdi:chevron-left" width={14} color="#fff" />
           </S.BackIconWrap>
