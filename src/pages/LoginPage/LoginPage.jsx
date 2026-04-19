@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import useAuthStore from '../../stores/authStore'
 import * as S from './LoginPage.styled'
+import logo from '../../assets/logo.png'
 
 function LoginPage({ user }) {
   const navigate = useNavigate()
@@ -16,7 +17,7 @@ function LoginPage({ user }) {
     if (user) {
       navigate('/dashboard')
     }
-  }, [user])
+  }, [navigate, user])
 
   const handleLogin = async (e) => {
     e.preventDefault()
@@ -31,10 +32,7 @@ function LoginPage({ user }) {
       <S.Card>
         <S.Header>
           <S.LogoWrapper>
-            <S.Logo
-              src="src/assets/logo.png"
-              alt="Attendance Tracker Logo"
-            />
+            <S.Logo src={logo} alt="Attendance Tracker Logo" />
           </S.LogoWrapper>
           <S.TitleGroup>
             <S.Title>Attendance Tracker</S.Title>
