@@ -1,7 +1,7 @@
 // src/pages/DashboardPage/DashboardPage.jsx
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '@iconify/react'
-import Layout from '../../components/Layout'
+import Layout from '../../components/layout'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import * as S from './DashboardPage.styled'

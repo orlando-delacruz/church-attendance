@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '@iconify/react'
 import Swal from 'sweetalert2'
-import Layout from '../../components/Layout'
+import Layout from '../../components/layout'
 import { getFamilies, addFamily, editFamily, addMember, editMember, deleteMember, deleteFamily } from '../../services/membersService'
 
 import * as S from './MemberPage.styled'

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '@iconify/react'
 import Swal from 'sweetalert2'
-import Layout from '../../components/Layout'
+import Layout from '../../components/layout'
 import { getAllSessions, deleteSession } from '../../services/historyService'
 
 import * as S from './HistoryPage.styled'

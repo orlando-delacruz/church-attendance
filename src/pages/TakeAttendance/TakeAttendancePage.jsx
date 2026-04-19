@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import Swal from 'sweetalert2'
-import Layout from '../../components/Layout'
+import Layout from '../../components/layout'
 import { getMembers, getOrCreateSession, getTodaySession, saveAttendance } from '../../services/attendanceService'
 import * as S from './TakeAttendancePage.styled'
 

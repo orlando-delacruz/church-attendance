@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Icon } from '@iconify/react'
-import Layout from '../../components/Layout'
+import Layout from '../../components/layout'
 import { getSessionDetail } from '../../services/historyService'
 
 import * as S from './HistoryDetail.styled'
