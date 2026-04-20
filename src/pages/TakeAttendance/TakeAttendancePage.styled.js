@@ -387,7 +387,6 @@ export const SummaryBar = styled.div`
   background: ${({ theme }) => theme.surface};
   box-shadow: 1px 1px 4px 1px rgba(0, 0, 0, 0.25);
   display: flex;
-  flex-direction: column;
   justify-content: space-between;
   align-items: center;
   gap: 5px;
@@ -397,6 +396,10 @@ export const SummaryBar = styled.div`
   @media (min-width: 768px) {
     left: 240px;
     padding: 10px 32px;
+  }
+
+  @media screen and (max-width: 767px) {
+    flex-direction: column;
   }
 `;
 
@@ -435,7 +438,7 @@ export const SummaryLine = styled.p`
     font-family: ${({ theme }) => theme.typography.fontHeading};
     font-size: ${({ theme }) => theme.typography.size.lg};
     font-weight: ${({ theme }) => theme.typography.weight.medium};
-    color: ${({theme}) => theme.textSecondary};
+    color: ${({ theme }) => theme.textSecondary};
   }
 
   .total-label {
@@ -449,11 +452,28 @@ export const SummaryLine = styled.p`
     font-family: ${({ theme }) => theme.typography.fontHeading};
     font-size: ${({ theme }) => theme.typography.size.xl};
     font-weight: ${({ theme }) => theme.typography.weight.medium};
-    color: ${({theme}) => theme.primaryHover};
+    color: ${({ theme }) => theme.primaryHover};
+  }
+`;
+
+export const ButtonGroup = styled.div`
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 0 20px;
+  justify-content: center;
+
+  @media (min-width: 768px) {
+    width: auto;
+    padding: 0;
   }
 `;
 
 export const SubmitButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 5px 30px;
   background: ${({ theme }) => theme.primary};
   border: none;
@@ -469,6 +489,7 @@ export const SubmitButton = styled.button`
   transition: background 0.18s ease;
   white-space: nowrap;
   flex-shrink: 0;
+  width: auto;
 
   @media (min-width: 480px) {
     padding: 10px 25px;
@@ -481,6 +502,40 @@ export const SubmitButton = styled.button`
   &:disabled {
     background: ${({ theme }) => theme.textMuted};
     outline-color: ${({ theme }) => theme.textMuted};
+    cursor: not-allowed;
+  }
+`;
+
+export const ClearButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 20px;
+  background: transparent;
+  border: 1px solid ${({ theme }) => theme.borderCancel};
+  border-radius: ${({ theme }) => theme.radius.full};
+  font-family: ${({ theme }) => theme.typography.fontHeading};
+  font-size: ${({ theme }) => theme.typography.size.xs};
+  font-weight: ${({ theme }) => theme.typography.weight.medium};
+  color: ${({ theme }) => theme.danger};
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  @media (min-width: 480px) {
+    padding: 10px 25px;
+  }
+
+  &:hover:not(:disabled) {
+    background: rgba(${({ theme }) => theme.dangerLight}, 1);
+    border-color: ${({ theme }) => theme.borderCancel};
+    color: ${({ theme }) => theme.danger};
+  }
+
+  &:disabled {
+    opacity: 0.5;
     cursor: not-allowed;
   }
 `;
@@ -503,7 +558,7 @@ export const StyledDatePickerWrapper = styled.div`
     width: 100%;
     padding: 12px 16px;
     background: #f9a825;
-    border: 1px solid ${({theme}) => theme.secondary};
+    border: 1px solid ${({ theme }) => theme.secondary};
     border-radius: 12px;
     color: #f5f5f5;
     font-size: 1rem;

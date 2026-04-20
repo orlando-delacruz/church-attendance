@@ -1,4 +1,3 @@
-// src/pages/TakeAttendancePage/TakeAttendancePage.jsx
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
@@ -23,11 +22,11 @@ function TakeAttendancePage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
-  const [selectedDateObj, setSelectedDateObj] = useState(new Date()); // real‑time current date
+  const [selectedDateObj, setSelectedDateObj] = useState(new Date());
 
   const selectedDateStr = useMemo(
     () => format(selectedDateObj, "yyyy-MM-dd"),
-    [selectedDateObj],
+    [selectedDateObj]
   );
 
   const [isUpdate, setIsUpdate] = useState(false);
@@ -81,7 +80,7 @@ function TakeAttendancePage() {
     setPresentIds((prev) =>
       prev.includes(memberId)
         ? prev.filter((id) => id !== memberId)
-        : [...prev, memberId],
+        : [...prev, memberId]
     );
   };
 
@@ -156,6 +155,11 @@ function TakeAttendancePage() {
 
   const isLoading = membersLoading || sessionLoading;
 
+  // Clear all selected members
+  const clearAll = () => {
+    setPresentIds([]);
+  };
+
   return (
     <Layout>
       <S.BackButton onClick={() => navigate(-1)}>
@@ -216,7 +220,6 @@ function TakeAttendancePage() {
         </S.DateRow>
       </S.AttendanceSection>
 
-      {/* Rest of the component remains the same (Search, Filter, Member list, SummaryBar) */}
       <S.SearchRow>
         <S.SearchWrapper>
           <S.SearchInput
@@ -304,9 +307,16 @@ function TakeAttendancePage() {
             <span className="value">{totals.children}</span>
           </S.SummaryLine>
         </S.SummaryStats>
-        <S.SubmitButton onClick={() => submitAttendance()} disabled={isSaving}>
-          {isSaving ? "Saving..." : isUpdate ? "Update" : "Submit"}
-        </S.SubmitButton>
+        <S.ButtonGroup>
+          <S.ClearButton onClick={clearAll} disabled={presentIds.length === 0}>
+            <Icon icon="mdi:close-circle-outline" width={18} height={18} />
+            Clear Check
+          </S.ClearButton>
+          <S.SubmitButton onClick={() => submitAttendance()} disabled={isSaving}>
+            <Icon icon="material-symbols:check-rounded" width={18} height={18} />
+            {isSaving ? "Saving..." : isUpdate ? "Update" : "Submit"}
+          </S.SubmitButton>
+        </S.ButtonGroup>
       </S.SummaryBar>
     </Layout>
   );

@@ -68,6 +68,7 @@ export const themes = {
         // Borders
         border: '#e5e7eb',
         borderInput: '#d1d5db',
+        borderCancel: '#ef4444',
 
         // Text
         textPrimary: '#1a1a2e',
