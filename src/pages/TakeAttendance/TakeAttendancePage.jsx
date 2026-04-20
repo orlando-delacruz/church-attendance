@@ -3,10 +3,13 @@ import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import DatePicker from 'react-datepicker'
+import { format } from 'date-fns'
 import Swal from 'sweetalert2'
 import Layout from '../../components/layout'
 import { getMembers, getOrCreateSession, getTodaySession, saveAttendance } from '../../services/attendanceService'
 import * as S from './TakeAttendancePage.styled'
+import 'react-datepicker/dist/react-datepicker.css'
 
 const FILTERS = ['All', 'Youth', 'Adult', 'Children']
 
@@ -15,17 +18,15 @@ function TakeAttendancePage() {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
+  const [selectedDateObj, setSelectedDateObj] = useState(new Date()) // real‑time current date
 
-  // Track whether the current presentIds were loaded from an existing session
+  const selectedDateStr = useMemo(() => format(selectedDateObj, 'yyyy-MM-dd'), [selectedDateObj])
+
   const [isUpdate, setIsUpdate] = useState(false)
   const [presentIds, setPresentIds] = useState([])
-  // Track which date we last loaded from, to avoid re-applying stale query data
-  const [loadedDate, setLoadedDate] = useState(null)
+  const [loadedDateStr, setLoadedDateStr] = useState(null)
 
-  const todayFormatted = new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', {
-    month: 'long', day: 'numeric', year: 'numeric',
-  })
+  const todayFormatted = format(selectedDateObj, 'MMMM d, yyyy')
 
   const { data: members = [], isLoading: membersLoading } = useQuery({
     queryKey: ['members'],
@@ -33,45 +34,35 @@ function TakeAttendancePage() {
   })
 
   const { data: todaySession, isLoading: sessionLoading } = useQuery({
-    queryKey: ['today-session', selectedDate],
-    queryFn: () => getTodaySession(selectedDate),
-    // Always refetch when date changes — don't use stale cache
+    queryKey: ['today-session', selectedDateStr],
+    queryFn: () => getTodaySession(selectedDateStr),
     staleTime: 0,
   })
 
-  // useEffect is the reliable way to react to query data in React Query v4/v5
-  // Runs whenever todaySession or selectedDate changes
   useEffect(() => {
-    // Only apply if this result matches the currently selected date (avoid stale updates)
-    if (loadedDate === selectedDate) return
+    if (loadedDateStr === selectedDateStr) return
+    if (todaySession === undefined) return
 
-    if (todaySession === undefined) return // still loading
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoadedDate(selectedDate)
+    setLoadedDateStr(selectedDateStr)
 
     if (todaySession) {
-      // Existing session found — load its present member IDs and mark as update
       const existingIds = todaySession.attendance_records
         ?.filter((r) => r.present)
         .map((r) => r.member_id) || []
       setPresentIds(existingIds)
       setIsUpdate(true)
     } else {
-      // No session for this date — start fresh
       setPresentIds([])
       setIsUpdate(false)
     }
-  }, [todaySession, selectedDate, loadedDate])
+  }, [todaySession, selectedDateStr, loadedDateStr])
 
-  const handleDateChange = (newDate) => {
-    setSelectedDate(newDate)
-    // Reset immediately so UI doesn't flash old state while new query loads
+  const handleDateChange = (date) => {
+    setSelectedDateObj(date)
     setPresentIds([])
     setIsUpdate(false)
-    setLoadedDate(null)
-    // Invalidate so React Query refetches for the new date
-    queryClient.invalidateQueries(['today-session', newDate])
+    setLoadedDateStr(null)
+    queryClient.invalidateQueries(['today-session', format(date, 'yyyy-MM-dd')])
   }
 
   const toggleMember = (memberId) => {
@@ -127,7 +118,7 @@ function TakeAttendancePage() {
 
   const { mutate: submitAttendance, isLoading: isSaving } = useMutation({
     mutationFn: async () => {
-      const session = await getOrCreateSession(selectedDate)
+      const session = await getOrCreateSession(selectedDateStr)
       await saveAttendance(session.id, presentIds)
     },
     onSuccess: () => {
@@ -155,7 +146,6 @@ function TakeAttendancePage() {
 
   return (
     <Layout>
-      {/* ── Back ── */}
       <S.BackButton onClick={() => navigate(-1)}>
         <span className="icon-bg">
           <Icon icon="mdi:chevron-left" width={14} height={14} color="#ffffff" />
@@ -163,7 +153,6 @@ function TakeAttendancePage() {
         Back
       </S.BackButton>
 
-      {/* ── Date header ── */}
       <S.DateHeader>
         <S.PageDate>
           <Icon icon="tabler:checklist" width={24} height={24} color="#F9A825" />
@@ -174,7 +163,6 @@ function TakeAttendancePage() {
         </S.PageSubtitle>
       </S.DateHeader>
 
-      {/* ── Attendance section ── */}
       <S.AttendanceSection>
         <S.SectionHeader>
           <Icon icon="clarity:note-line" width={20} height={20} color="#F9A825" />
@@ -183,17 +171,23 @@ function TakeAttendancePage() {
 
         <S.DateRow>
           <S.DateLabel htmlFor="date-picker">Select Date:</S.DateLabel>
-          <S.DateInput
-            id="date-picker"
-            type="date"
-            value={selectedDate}
-            max={new Date().toISOString().split('T')[0]}
-            onChange={(e) => handleDateChange(e.target.value)}
-          />
+          <S.StyledDatePickerWrapper>
+            
+            <DatePicker
+              selected={selectedDateObj}
+              onChange={handleDateChange}
+              dateFormat="MMMM d, yyyy"
+              maxDate={new Date()}
+              placeholderText="Choose a date"
+              id="date-picker"
+              className="custom-datepicker-input"
+              calendarClassName="custom-calendar"
+            />
+          </S.StyledDatePickerWrapper>
         </S.DateRow>
       </S.AttendanceSection>
 
-      {/* ── Search ── */}
+      {/* Rest of the component remains the same (Search, Filter, Member list, SummaryBar) */}
       <S.SearchRow>
         <S.SearchWrapper>
           <S.SearchInput
@@ -207,7 +201,6 @@ function TakeAttendancePage() {
         </S.SearchWrapper>
       </S.SearchRow>
 
-      {/* ── Filter pills ── */}
       <S.FilterRow>
         {FILTERS.map((f) => (
           <S.FilterButton key={f} $active={filter === f} onClick={() => setFilter(f)}>
@@ -216,7 +209,6 @@ function TakeAttendancePage() {
         ))}
       </S.FilterRow>
 
-      {/* ── Member list ── */}
       {isLoading && <S.LoadingText>Loading members...</S.LoadingText>}
 
       <S.MemberList>
@@ -253,7 +245,6 @@ function TakeAttendancePage() {
         })}
       </S.MemberList>
 
-      {/* ── Sticky summary + submit ── */}
       <S.SummaryBar>
         <S.SummaryStats>
           <S.SummaryLine>

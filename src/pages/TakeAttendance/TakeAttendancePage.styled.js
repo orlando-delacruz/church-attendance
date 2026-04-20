@@ -467,3 +467,105 @@ export const LoadingText = styled.p`
   text-align: center;
   padding: 20px;
 `
+
+// Inside TakeAttendancePage.styled.js
+export const StyledDatePickerWrapper = styled.div`
+  flex: 1;
+  position: relative; /* Ensures dropdown positions relative to this container */
+  
+  .custom-datepicker-input {
+    width: 100%;
+    padding: 12px 16px;
+    background: #2d2d3a;   /* Keep input dark to match app theme, but you can change to white if desired */
+    border: 1px solid #3e3e4a;
+    border-radius: 12px;
+    color: #f5f5f5;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    
+    &:hover {
+      border-color: #F9A825;
+    }
+    
+    &:focus {
+      outline: none;
+      border-color: #F9A825;
+      box-shadow: 0 0 0 2px rgba(249, 168, 37, 0.2);
+    }
+  }
+
+  /* Make the calendar popup white with black text */
+  .react-datepicker {
+    background: white !important;
+    border: 1px solid #ddd !important;
+    border-radius: 12px !important;
+    font-family: inherit;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 9999 !important; /* Ensure it appears above other elements */
+  }
+
+  /* Header area */
+  .react-datepicker__header {
+    background: white !important;
+    border-bottom: 1px solid #e0e0e0 !important;
+    border-top-left-radius: 12px !important;
+    border-top-right-radius: 12px !important;
+  }
+
+  .react-datepicker__current-month,
+  .react-datepicker__day-name {
+    color: #333 !important;
+    font-weight: 500;
+  }
+
+  /* Navigation arrows */
+  .react-datepicker__navigation-icon::before {
+    border-color: #666 !important;
+  }
+  .react-datepicker__navigation:hover .react-datepicker__navigation-icon::before {
+    border-color: #F9A825 !important;
+  }
+
+  /* Days */
+  .react-datepicker__month {
+    background: white !important;
+  }
+
+  .react-datepicker__day {
+    color: #222 !important;
+    background: transparent !important;
+    
+    &:hover {
+      background: #F9A825 !important;
+      color: white !important;
+      border-radius: 8px;
+    }
+  }
+
+  /* Selected / highlighted day (yellow) */
+  .react-datepicker__day--selected,
+  .react-datepicker__day--keyboard-selected {
+    background: #F9A825 !important;
+    color: #1e1e2a !important;
+    font-weight: bold;
+    border-radius: 8px;
+  }
+
+  /* Today’s date – subtle border */
+  .react-datepicker__day--today {
+    border: 1px solid #F9A825 !important;
+    background: transparent !important;
+    color: #222 !important;
+  }
+
+  /* Outside month days */
+  .react-datepicker__day--outside-month {
+    color: #aaa !important;
+  }
+
+  /* Ensure dropdown is not cut off by parent overflow */
+  .react-datepicker-popper {
+    z-index: 9999 !important;
+  }
+`;
