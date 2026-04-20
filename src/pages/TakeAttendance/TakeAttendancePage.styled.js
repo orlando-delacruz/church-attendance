@@ -288,10 +288,13 @@ export const FamilyHeader = styled.div`
 
 export const FamilyName = styled.span`
   font-family: ${({ theme }) => theme.typography.fontBody};
-  font-size: ${({ theme }) => theme.typography.size.base};
-  font-weight: ${({ theme }) => theme.typography.weight.regular};
+  font-size: ${({ theme }) => theme.typography.size.xl['2xl']};
+  font-weight: ${({ theme }) => theme.typography.weight.bold};
   line-height: 21px;
-  color: #111827;
+  color: ${({theme}) => theme.textOnPrimary};
+  background-color: ${({theme}) => theme.primary};
+  padding: 5px 10px;
+  border-radius: 50px;
 `;
 
 export const FamilyCheckbox = styled.div`
