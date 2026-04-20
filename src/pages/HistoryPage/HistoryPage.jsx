@@ -5,6 +5,7 @@ import { Icon } from '@iconify/react'
 import Swal from 'sweetalert2'
 import Layout from '../../components/layout'
 import { getAllSessions, deleteSession } from '../../services/historyService'
+import { LoadingSpinner } from '../../components/loading/loading'
 
 import * as S from './HistoryPage.styled'
 
@@ -92,7 +93,7 @@ function HistoryPage() {
             <S.SectionTitle>Recent</S.SectionTitle>
           </S.SectionTitleRow>
 
-          {isLoading && <S.LoadingText>Loading...</S.LoadingText>}
+          {isLoading && <LoadingSpinner size={40} />}
 
           <S.SessionList>
             {sessions.map((session) => {

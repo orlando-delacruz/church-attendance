@@ -6,6 +6,7 @@ import { Icon } from '@iconify/react'
 import Swal from 'sweetalert2'
 import Layout from '../../components/layout'
 import { getFamilies, addFamily, editFamily, addMember, editMember, deleteMember, deleteFamily } from '../../services/membersService'
+import { LoadingSpinner } from '../../components/loading/loading'  // <-- Import loading spinner
 
 import * as S from './MemberPage.styled'
 
@@ -188,7 +189,7 @@ function MembersPage() {
                         </S.AddRow>
                     </S.SectionHeader>
 
-                    {isLoading && <S.LoadingText>Loading members...</S.LoadingText>}
+                    {isLoading && <LoadingSpinner size={40} />}  {/* <-- Replaced loading text */}
 
                     <S.MemberList>
                         {filteredFamilies.map((family) => (

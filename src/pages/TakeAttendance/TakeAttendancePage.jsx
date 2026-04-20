@@ -12,6 +12,7 @@ import {
   getTodaySession,
   saveAttendance,
 } from "../../services/attendanceService";
+import { LoadingSpinner } from "../../components/loading/loading";
 import * as S from "./TakeAttendancePage.styled";
 import "react-datepicker/dist/react-datepicker.css";
 
@@ -155,7 +156,6 @@ function TakeAttendancePage() {
 
   const isLoading = membersLoading || sessionLoading;
 
-  // Clear all selected members
   const clearAll = () => {
     setPresentIds([]);
   };
@@ -245,7 +245,7 @@ function TakeAttendancePage() {
         ))}
       </S.FilterRow>
 
-      {isLoading && <S.LoadingText>Loading members...</S.LoadingText>}
+      {isLoading && <LoadingSpinner size={40} />}
 
       <S.MemberList>
         {Object.entries(groupedMembers).map(([familyName, familyMembers]) => {

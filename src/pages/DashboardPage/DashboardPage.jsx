@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../../lib/supabase";
 import * as S from "./DashboardPage.styled";
 import STAT_CARDS from "../../data/dashboardData";
+import { LoadingSpinner } from "../../components/loading/loading";
 
 /* ─── Stat card config ───────────────────────────────────── */
 
@@ -113,7 +114,7 @@ function DashboardPage() {
           {isLoading && (
             <S.TableRow>
               <S.TableCell style={{ flex: 2, borderLeft: "none" }}>
-                <S.LoadingText>Loading...</S.LoadingText>
+                <LoadingSpinner size={30} />
               </S.TableCell>
             </S.TableRow>
           )}

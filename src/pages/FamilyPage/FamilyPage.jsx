@@ -11,6 +11,7 @@ import {
     editFamily,
     deleteFamily,
 } from '../../services/membersService'
+import { LoadingSpinner } from '../../components/loading/loading'  // <-- Import loading spinner
 
 import * as S from './FamilyPage.styled'
 
@@ -144,8 +145,7 @@ function FamilyPage() {
                         </S.AddButton>
                     </S.SectionHeader>
 
-                    {isLoading && <S.LoadingText>Loading families...</S.LoadingText>}
-
+                    {isLoading && <LoadingSpinner size={40} />}
                     {!isLoading && filteredFamilies.length === 0 && (
                         <S.EmptyState>
                             <Icon icon="mdi:home-group" width={48} color="#d1d5db" />

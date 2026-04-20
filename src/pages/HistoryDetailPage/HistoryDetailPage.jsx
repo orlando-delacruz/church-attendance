@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Icon } from '@iconify/react'
 import Layout from '../../components/layout'
 import { getSessionDetail } from '../../services/historyService'
+import { LoadingSpinner } from '../../components/loading/loading' 
 
 import * as S from './HistoryDetail.styled'
 
@@ -95,7 +96,7 @@ function HistoryDetailPage() {
             <S.SectionTitle>Members</S.SectionTitle>
           </S.SectionTitleRow>
 
-          {isLoading && <S.LoadingText>Loading...</S.LoadingText>}
+          {isLoading && <LoadingSpinner size={40} />}
 
           <S.MemberList>
             {Object.entries(groupedMembers).map(([familyName, members]) => (
