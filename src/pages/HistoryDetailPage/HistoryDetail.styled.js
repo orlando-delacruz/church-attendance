@@ -300,3 +300,23 @@ export const LoadingText = styled.p`
   text-align: center;
   padding: 40px 20px;
 `
+
+export const ExportButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 8px 14px;
+  background: #F9A825;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 0.85;
+  }
+`

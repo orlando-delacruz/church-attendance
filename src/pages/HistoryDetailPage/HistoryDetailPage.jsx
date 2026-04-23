@@ -3,9 +3,11 @@ import { useState, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Icon } from '@iconify/react'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 import Layout from '../../components/layout'
 import { getSessionDetail } from '../../services/historyService'
-import { LoadingSpinner } from '../../components/loading/loading' 
+import { LoadingSpinner } from '../../components/loading/loading'
 
 import * as S from './HistoryDetail.styled'
 
@@ -45,6 +47,91 @@ function HistoryDetailPage() {
     }, {})
   }, [presentRecords, search, filter])
 
+  const handleExportPDF = () => {
+    const doc = new jsPDF()
+    const dateStr = session?.date ? formatDate(session.date) : 'Unknown Date'
+
+    // ── Header ──────────────────────────────────────────────
+    doc.setFillColor(30, 30, 30)
+    doc.rect(0, 0, 210, 28, 'F')
+
+    doc.setTextColor(249, 168, 37)
+    doc.setFontSize(16)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Attendance Report', 14, 12)
+
+    doc.setTextColor(200, 200, 200)
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Date: ${dateStr}`, 14, 21)
+
+    // ── Summary counts ───────────────────────────────────────
+    const youth = presentRecords.filter(r => r.members?.category === 'Youth').length
+    const adult = presentRecords.filter(r => r.members?.category === 'Adult').length
+    const children = presentRecords.filter(r => r.members?.category === 'Children').length
+    const total = presentRecords.length
+
+    doc.setTextColor(50, 50, 50)
+    doc.setFontSize(11)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Summary', 14, 38)
+
+    autoTable(doc, {
+      startY: 42,
+      head: [['Category', 'Count']],
+      body: [
+        ['Youth', youth],
+        ['Adult', adult],
+        ['Children', children],
+        ['Total', total],
+      ],
+      theme: 'grid',
+      headStyles: { fillColor: [249, 168, 37], textColor: 20, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 10 },
+      columnStyles: { 1: { halign: 'center' } },
+      margin: { left: 14, right: 14 },
+    })
+
+    // ── Member table grouped by family ───────────────────────
+    let currentY = doc.lastAutoTable.finalY + 12
+
+    doc.setFontSize(11)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(50, 50, 50)
+    doc.text('Member Details', 14, currentY)
+    currentY += 4
+
+    Object.entries(groupedMembers).forEach(([familyName, members]) => {
+      autoTable(doc, {
+        startY: currentY,
+        head: [[{ content: `Family: ${familyName}`, colSpan: 2, styles: { halign: 'left' } }]],
+        body: members.map(m => [m.name, m.category]),
+        theme: 'striped',
+        headStyles: { fillColor: [55, 55, 55], textColor: 249, fontStyle: 'bold' },
+        bodyStyles: { fontSize: 10 },
+        columnStyles: { 1: { halign: 'center', cellWidth: 40 } },
+        margin: { left: 14, right: 14 },
+      })
+      currentY = doc.lastAutoTable.finalY + 6
+    })
+
+    // ── Footer ───────────────────────────────────────────────
+    const pageCount = doc.internal.getNumberOfPages()
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i)
+      doc.setFontSize(8)
+      doc.setTextColor(150)
+      doc.text(
+        `Page ${i} of ${pageCount}  •  Generated ${new Date().toLocaleString()}`,
+        105,
+        doc.internal.pageSize.height - 8,
+        { align: 'center' }
+      )
+    }
+
+    doc.save(`attendance-${session?.date ?? 'report'}.pdf`)
+  }
+
   return (
     <Layout>
       <S.PageWrapper>
@@ -64,6 +151,14 @@ function HistoryDetailPage() {
             <S.PageTitle>History Detail</S.PageTitle>
             {session && <S.PageDate>{formatDate(session.date)}</S.PageDate>}
           </S.HeaderText>
+
+          {/* ── Export Button ── */}
+          {session && !isLoading && (
+            <S.ExportButton onClick={handleExportPDF} title="Export as PDF">
+              <Icon icon="mdi:file-pdf-box" width={18} />
+              Export PDF
+            </S.ExportButton>
+          )}
         </S.PageHeader>
 
         {/* Search */}
