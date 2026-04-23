@@ -43,7 +43,7 @@ function App() {
     <BrowserRouter>
       <InstallPrompt />
       <Routes>
-        <Route path="/login" element={<LoginPage user={user} />} />
+        <Route path="/" element={<LoginPage user={user} />} />
         <Route path="/dashboard" element={
           <ProtectedRoute user={user}>
             <DashboardPage />
