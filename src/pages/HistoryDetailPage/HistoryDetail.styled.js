@@ -51,7 +51,13 @@ export const PageHeader = styled.div`
   gap: 10px;
   padding: 25px 20px;
 
-  ${({ theme }) => theme.media.md} { padding: 20px 16px; }
+  ${({ theme }) => theme.media.md} { 
+    padding: 20px 16px; 
+    gap: 24px;
+    flex-direction: column;
+  }
+
+
 `
 
 export const HeaderText = styled.div`
@@ -318,5 +324,9 @@ export const ExportButton = styled.button`
 
   &:hover {
     opacity: 0.85;
+  }
+
+  ${({ theme }) => theme.media.md} {
+    margin: 0 auto;
   }
 `
