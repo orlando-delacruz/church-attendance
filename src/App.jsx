@@ -10,10 +10,11 @@ import HistoryDetailPage from './pages/HistoryDetailPage'
 import FamilyPage from './pages/FamilyPage'
 import InstallPrompt from './components/InstallPrompt'  // ← dagdag
 
+import { Navigate } from 'react-router-dom'
+
 function ProtectedRoute({ user, children }) {
   if (!user) {
-    window.location.href = '/login'
-    return null
+    return <Navigate to="/login" replace />
   }
   return children
 }
