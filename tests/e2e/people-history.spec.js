@@ -1,5 +1,8 @@
 import { test, expect, logIn, goTo, popup } from './fixtures.js'
 
+// These use the family cards, shown below 900px. people-desktop.spec.js covers the table.
+test.use({ viewport: { width: 820, height: 900 } })
+
 // The success popup closes by itself.
 const popupGone = (page) => expect(popup(page)).toHaveCount(0)
 const sheet = (page) => page.getByRole('dialog')

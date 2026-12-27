@@ -15,6 +15,8 @@ const Header = styled.header`
     @media (min-width: 768px) {
         margin: 24px 32px 0;
         border-radius: 26px;
+        /* Same right edge as the body below it (1100px less its padding). */
+        max-width: 1036px;
     }
 `
 

@@ -16,10 +16,12 @@ import SearchField from '../../components/ui/SearchField'
 import Skeleton from '../../components/ui/Skeleton'
 import { confirmDelete, confirmDuplicateFamily, showSuccess } from '../../lib/dialogs'
 import { GROUPS } from '../../lib/groups'
+import { useMedia } from '../../lib/useMedia'
 import {
     getFamilies, addFamily, editFamily, addMember, editMember, deleteMember, deleteFamily,
 } from '../../services/membersService'
 import FamilySheet from './FamilySheet'
+import PeopleTable from './PeopleTable'
 import PersonSheet from './PersonSheet'
 import * as S from './MemberPage.styled'
 
@@ -46,6 +48,8 @@ function MembersPage() {
     // null, or { type: 'choice' | 'person' | 'family', member?, family? }
     const [sheet, setSheet] = useState(null)
     const close = () => setSheet(null)
+    // Room for a family list beside a table.
+    const wide = useMedia('(min-width: 900px)')
 
     const { data: families = [], isLoading, isLoadingError, refetch } = useQuery({
         queryKey: ['families'],
@@ -127,46 +131,58 @@ function MembersPage() {
                     <Skeleton rows={4} />
                 ) : (
                     <>
-                        <SearchField label="Search a name" value={search} onChange={setSearch} />
-                        <GroupChips value={filter} onChange={setFilter} />
+                        <S.Tools>
+                            <SearchField label="Search a name" value={search} onChange={setSearch} />
+                            <GroupChips value={filter} onChange={setFilter} />
+                        </S.Tools>
 
                         {families.length === 0 && (
                             <EmptyState icon="people" title="No one yet" text="Add a family first, then the people in it." />
                         )}
                         {families.length > 0 && shown.length === 0 && <S.Note>No one found.</S.Note>}
 
-                        <Grid>
-                            {shown.map(({ family, people }) => (
-                                <FamilyCard
-                                    key={family.id}
-                                    name={family.family_name}
-                                    action={
-                                        <S.Edit type="button" aria-label={`Edit ${family.family_name} family`} onClick={() => setSheet({ type: 'family', family })}>
-                                            <Icon name="pencil" size={18} />
-                                            Edit
-                                        </S.Edit>
-                                    }
-                                >
-                                    {people.length === 0 && <S.Note>No one in this family yet.</S.Note>}
-                                    {people.map((member) => {
-                                        const group = GROUPS[member.category] || GROUPS.Adult
-                                        return (
-                                            <Row type="button" key={member.id} onClick={() => setSheet({ type: 'person', member })}>
-                                                <PersonAvatar name={member.name} category={member.category} />
-                                                <span className="text">
-                                                    <b>{member.name}</b>
-                                                    <S.Group $color={group.color}>
-                                                        <Icon name={group.icon} size={16} />
-                                                        {group.one}
-                                                    </S.Group>
-                                                </span>
-                                                <Icon name="right" size={20} />
-                                            </Row>
-                                        )
-                                    })}
-                                </FamilyCard>
-                            ))}
-                        </Grid>
+                        {wide ? (
+                            shown.length > 0 && (
+                                <PeopleTable
+                                    shown={shown}
+                                    onEditPerson={(member) => setSheet({ type: 'person', member })}
+                                    onEditFamily={(family) => setSheet({ type: 'family', family })}
+                                />
+                            )
+                        ) : (
+                            <Grid>
+                                {shown.map(({ family, people }) => (
+                                    <FamilyCard
+                                        key={family.id}
+                                        name={family.family_name}
+                                        action={
+                                            <S.Edit type="button" aria-label={`Edit ${family.family_name} family`} onClick={() => setSheet({ type: 'family', family })}>
+                                                <Icon name="pencil" size={18} />
+                                                Edit
+                                            </S.Edit>
+                                        }
+                                    >
+                                        {people.length === 0 && <S.Note>No one in this family yet.</S.Note>}
+                                        {people.map((member) => {
+                                            const group = GROUPS[member.category] || GROUPS.Adult
+                                            return (
+                                                <Row type="button" key={member.id} onClick={() => setSheet({ type: 'person', member })}>
+                                                    <PersonAvatar name={member.name} category={member.category} />
+                                                    <span className="text">
+                                                        <b>{member.name}</b>
+                                                        <S.Group $color={group.color}>
+                                                            <Icon name={group.icon} size={16} />
+                                                            {group.one}
+                                                        </S.Group>
+                                                    </span>
+                                                    <Icon name="right" size={20} />
+                                                </Row>
+                                            )
+                                        })}
+                                    </FamilyCard>
+                                ))}
+                            </Grid>
+                        )}
                     </>
                 )}
             </Body>

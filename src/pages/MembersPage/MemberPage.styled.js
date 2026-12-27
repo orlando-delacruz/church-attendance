@@ -44,3 +44,25 @@ export const Note = styled.p`
     color: ${({ theme }) => theme.textSecondary};
     text-align: center;
 `
+
+// Search and group buttons: stacked on a phone, on one line with their natural width on a computer.
+export const Tools = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    @media (min-width: 900px) {
+        flex-direction: row;
+        align-items: center;
+
+        > :first-child {
+            width: 100%;
+            max-width: 380px;
+        }
+
+        > :last-child {
+            flex: none;
+            width: 430px;
+        }
+    }
+`

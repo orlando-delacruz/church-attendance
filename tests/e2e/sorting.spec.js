@@ -3,6 +3,8 @@ import { test, expect, day, logIn, goTo } from './fixtures.js'
 const headings = (page) => page.locator('section[aria-label$=" family"] h2')
 const santos = (page) => page.getByRole('region', { name: 'Santos family' }).locator('b')
 
+test.use({ viewport: { width: 820, height: 900 } })
+
 test('families and people are listed A to Z', async ({ page, db }) => {
     db.families.push({ id: 'f0', family_name: 'abad' })
     db.members.push(

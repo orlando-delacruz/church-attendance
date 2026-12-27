@@ -26,7 +26,7 @@ Pages are in `src/pages/<Folder>/`, each with an `index.js` re-export. Routes an
 | `/login` | `LoginPage/` | `stores/authStore.js` | none |
 | `/dashboard` | `DashboardPage/` | `services/historyService.js` | `recent-sessions` |
 | `/attendance/take` (`?date=yyyy-MM-dd`) | `TakeAttendance/`: page, `CalendarSheet`, `SavedScreen` | `services/attendanceService.js` | `members`, `today-session` + date, `all-sessions` (calendar) |
-| `/members` (People) | `MembersPage/`: page, `PersonSheet`, `FamilySheet` | `services/membersService.js` | `families` |
+| `/members` (People) | `MembersPage/`: page, `PeopleTable` (900px and wider), `PersonSheet`, `FamilySheet` | `services/membersService.js` | `families` |
 | `/history` | `HistoryPage/` | `services/historyService.js` | `all-sessions` |
 | `/history/:sessionId` (the date) | `HistoryDetailPage/` | `services/historyService.js` | `session-detail` + id |
 | `/account` | `AccountPage/`: page, `SyncCard`, `HelpSheets` | `context/UserContext.js`, `lib/offline/` | none |

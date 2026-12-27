@@ -5,6 +5,7 @@ export const Wrapper = styled.div`
 
     @media (min-width: 768px) {
         display: flex;
+        background: linear-gradient(to right, ${({ theme }) => theme.primary} 240px, transparent 240px);
     }
 `
 
