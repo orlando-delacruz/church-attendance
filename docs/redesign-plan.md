@@ -1,6 +1,6 @@
 # App redesign: implementation plan
 
-Status: released to production (release/v2.0.0). Still to do: a test on a real phone.
+Status: released to production. The owner tested it on a real phone on 2026-12-28 and all worked.
 
 Differences from the plan:
 - The notch spacing moved from Phase 1 to Phase 2.

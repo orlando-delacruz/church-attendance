@@ -1,6 +1,6 @@
 # Plan: Offline mode
 
-Status: released to production with `vercel --prod` (release/v2.0.0). Still to do: a test on a real phone.
+Status: released to production. The owner tested it on a real phone on 2026-12-28 and all worked.
 
 Differences from the plan:
 - `save_attendance` takes the date and the present IDs only.
