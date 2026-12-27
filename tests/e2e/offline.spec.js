@@ -141,6 +141,7 @@ test('a change the server refuses later is shown, and can be removed or retried'
     await page.getByRole('listitem').filter({ hasText: 'Family: Drop' }).getByRole('button', { name: 'Remove' }).click()
     await page.getByRole('button', { name: 'Yes, delete' }).click()
     db.fail = () => null
+    await expect(page.getByText('Not accepted: not allowed')).toHaveCount(1)
     await page.getByRole('button', { name: 'Try again' }).click()
     await expect(strip(page)).toHaveText('')
     expect(db.families.map((f) => f.family_name)).toContain('Keep')

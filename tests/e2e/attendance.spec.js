@@ -52,6 +52,9 @@ test.describe('with today already saved', () => {
         await expect(saveButton(page)).toBeDisabled()
         expect(present(db, 't')).toBe(ALL)
 
+        // Let any background reload finish failing, or it loads by itself once the server is back.
+        await page.waitForTimeout(2000)
+        await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
         db.fail = () => null
         await page.getByRole('button', { name: 'Try again' }).click()
         await expect(count(page)).toHaveText('6')
