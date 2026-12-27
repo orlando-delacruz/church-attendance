@@ -7,6 +7,7 @@ import { showError } from './lib/dialogs'
 import { onNewData, startSync } from './lib/offline/sync'
 import { rememberedUser } from './lib/session'
 import App from './App'
+import ErrorBoundary from './components/ErrorBoundary'
 import './assets/fonts/font.css'
 
 // Every failed save, edit or delete shows the same error popup.
@@ -25,13 +26,18 @@ startSync(() => Boolean(rememberedUser()))
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
+    <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <AppThemeProvider>
         <App />
       </AppThemeProvider>
     </QueryClientProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 )
+
+// The app did open, so a later problem may be repaired again.
+sessionStorage.removeItem('repaired')
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

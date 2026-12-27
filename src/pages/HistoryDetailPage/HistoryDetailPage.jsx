@@ -29,7 +29,8 @@ const byFamily = (people) => {
         }
         families.get(id).people.push(person)
     }
-    return [...families.values()]
+    for (const family of families.values()) family.people.sort((a, b) => a.name.localeCompare(b.name))
+    return [...families.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
 function HistoryDetailPage() {

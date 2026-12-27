@@ -20,26 +20,49 @@ test('account shows the email and the help steps', async ({ page }) => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('install is offered when the phone allows it, but never over Save', async ({ page }) => {
-    await logIn(page)
+const popupDialog = (page) => page.getByRole('dialog', { name: 'Install the app' })
+
+test('a popup asks to install, again after logging in, but never over Save', async ({ page }) => {
+    await page.goto('/login')
     await offerInstall(page)
-    const banner = page.getByRole('complementary', { name: 'Install the app' })
-    await expect(banner).toBeVisible()
+    await popupDialog(page).getByRole('button', { name: 'Later' }).click()
+    await expect(popupDialog(page)).toHaveCount(0)
+
+    await page.getByLabel('Email').fill('leader@example.test')
+    await page.getByLabel('Password', { exact: true }).fill('good-pass')
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(popupDialog(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+
     await goTo(page, 'Attendance')
-    await expect(banner).toHaveCount(0)
+    await expect(popupDialog(page)).toHaveCount(0)
     await goTo(page, 'Account')
+    await expect(popupDialog(page)).toHaveCount(0)
     await page.getByRole('button', { name: /Put it on your home screen/ }).click()
     expect(await page.evaluate(() => window.prompted)).toBe(true)
-    await expect(banner).toHaveCount(0)
+})
+
+test('installing from the popup opens the phone\'s install question', async ({ page }) => {
+    await logIn(page)
+    await offerInstall(page)
+    await popupDialog(page).getByRole('button', { name: 'Install' }).click()
+    expect(await page.evaluate(() => window.prompted)).toBe(true)
+    await expect(popupDialog(page)).toHaveCount(0)
 })
 
 test.describe('on an iPhone', () => {
     test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15' })
 
-    test('install shows written steps', async ({ page }) => {
-        await logIn(page)
+    test('the popup gives written steps, and Account still has them', async ({ page }) => {
+        await page.goto('/login')
+        await expect(popupDialog(page)).toContainText('Add to Home Screen')
+        await page.getByRole('button', { name: 'Got it' }).click()
+        await page.getByLabel('Email').fill('leader@example.test')
+        await page.getByLabel('Password', { exact: true }).fill('good-pass')
+        await page.getByRole('button', { name: 'Log in' }).click()
+        await page.getByRole('button', { name: 'Got it' }).click()
         await goTo(page, 'Account')
         await page.getByRole('button', { name: /Install the app/ }).click()
-        await expect(page.getByRole('dialog')).toContainText('Add to Home Screen')
+        await expect(page.getByRole('dialog', { name: 'Install on iPhone' })).toContainText('Add to Home Screen')
     })
 })

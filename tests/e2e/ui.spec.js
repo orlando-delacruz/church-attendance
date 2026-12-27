@@ -18,8 +18,10 @@ test('fields, chips and retry work', async ({ page, errors }) => {
     await page.goto(PAGE)
     const password = page.getByLabel('Password', { exact: true })
     await password.fill('secret')
-    await page.getByRole('button', { name: 'Show' }).click()
+    await page.getByRole('button', { name: 'Show password' }).click()
     await expect(password).toHaveAttribute('type', 'text')
+    await page.getByRole('button', { name: 'Hide password' }).click()
+    await expect(password).toHaveAttribute('type', 'password')
 
     const youth = page.getByRole('button', { name: 'Youth' })
     await youth.focus()

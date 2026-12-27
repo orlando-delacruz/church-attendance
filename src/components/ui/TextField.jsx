@@ -39,9 +39,10 @@ const Input = styled.input`
 const Toggle = styled.button`
     display: flex;
     align-items: center;
-    gap: 6px;
-    min-height: 46px;
-    padding: 0 10px;
+    justify-content: center;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
     border: 0;
     background: transparent;
     color: ${({ theme }) => theme.primary};
@@ -61,9 +62,13 @@ function TextField({ label, icon, error = false, type = 'text', ...rest }) {
                 {icon && <Icon name={icon} />}
                 <Input id={id} type={isPassword && shown ? 'text' : type} aria-invalid={error} {...rest} />
                 {isPassword && (
-                    <Toggle type="button" onClick={() => setShown((s) => !s)}>
-                        <Icon name="eye" size={21} />
-                        {shown ? 'Hide' : 'Show'}
+                    <Toggle
+                        type="button"
+                        aria-label={shown ? 'Hide password' : 'Show password'}
+                        aria-pressed={shown}
+                        onClick={() => setShown((s) => !s)}
+                    >
+                        <Icon name={shown ? 'eyeOff' : 'eye'} size={24} />
                     </Toggle>
                 )}
             </Box>

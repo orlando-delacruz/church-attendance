@@ -90,6 +90,8 @@ Database changes are in `supabase/migrations/`, the undo script in `supabase/rol
 - Member or family changes call `invalidateQueries()` with no key, because every screen depends on them.
 - To block repeat submits, check `queryClient.isMutating()` in the handler; `isPending` updates a moment late.
 - The router is a data router; the unsaved warning needs it.
+- `index.html` shows a splash and repairs a failed load (clears stored files, never IndexedDB); `ErrorBoundary` catches drawing errors. `vercel.json` must not rewrite `/assets/`.
+- Lists are A to Z by family, then name.
 - `public/sw.js` stores the whole release at install; `vite.config.js` gives it the file list. Network first with a 3 second limit for pages, stored copy for hashed `/assets/`.
 - The logged-in user is remembered in `lib/session.js` so the app opens offline. Only `SIGNED_OUT` logs out.
 - `lib/supabase.js` limits data requests to 10 seconds and fails those without a login, instead of letting RLS return empty lists.

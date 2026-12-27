@@ -1,60 +1,42 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import styled from 'styled-components'
-import { useInstall } from '../lib/install'
+import { UserContext } from '../context/UserContext'
+import { isInstalled, isIos, useInstall } from '../lib/install'
+import BottomSheet from './ui/BottomSheet'
 import Button from './ui/Button'
-import { IconTile } from './ui/ListRow'
 
-const Banner = styled.aside`
-    position: fixed;
-    z-index: 45;
-    left: 12px;
-    right: 12px;
-    bottom: calc(110px + env(safe-area-inset-bottom));
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    max-width: 440px;
-    margin-inline: auto;
-    padding: 14px;
-    border-radius: ${({ theme }) => theme.radius.xl};
-    background: ${({ theme }) => theme.surface};
-    box-shadow: ${({ theme }) => theme.shadowMd};
-
-    p {
-        flex: 1 1 160px;
-        font-weight: 700;
-    }
-
-    button {
-        min-height: 46px;
-        padding: 0 16px;
-        font-size: 16px;
-    }
-
-    @media (min-width: 768px) {
-        left: auto;
-        right: 24px;
-        bottom: 24px;
-    }
-`
-
+// Asks every time the app is opened, and again after logging in, until it is installed.
 function InstallPrompt() {
     const { canInstall, install } = useInstall()
-    const [dismissed, setDismissed] = useState(false)
+    const stage = useContext(UserContext) ? 'in' : 'out'
+    const [closedAt, setClosedAt] = useState(null)
     const { pathname } = useLocation()
+    const ios = isIos()
 
-    // Never over the Save button or the login form.
-    if (!canInstall || dismissed || pathname === '/login' || pathname.startsWith('/attendance')) return null
+    // Never over the Save button. A browser that cannot install gets no popup.
+    if (isInstalled() || closedAt === stage || pathname.startsWith('/attendance') || !(canInstall || ios)) return null
+
+    const close = () => setClosedAt(stage)
 
     return (
-        <Banner aria-label="Install the app">
-            <IconTile name="download" tone="gold" />
-            <p>Put this app on your home screen</p>
-            <Button onClick={install}>Install</Button>
-            <Button variant="soft" onClick={() => setDismissed(true)}>Later</Button>
-        </Banner>
+        <BottomSheet title="Install the app" onClose={close}>
+            <p>Put this app on your home screen. It opens like your other apps, even with no internet.</p>
+            {ios ? (
+                <>
+                    <ol style={{ paddingLeft: 22, lineHeight: 2 }}>
+                        <li>Tap <b>Share</b> (the square with an arrow) in Safari.</li>
+                        <li>Tap <b>Add to Home Screen</b>.</li>
+                        <li>Tap <b>Add</b>.</li>
+                    </ol>
+                    <Button block onClick={close}>Got it</Button>
+                </>
+            ) : (
+                <>
+                    <Button icon="download" block onClick={install}>Install</Button>
+                    <Button variant="soft" block onClick={close}>Later</Button>
+                </>
+            )}
+        </BottomSheet>
     )
 }
 

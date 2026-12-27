@@ -7,17 +7,33 @@ const open = () => {
     database ??= new Promise((resolve, reject) => {
         const request = indexedDB.open('attendance', 1)
         request.onupgradeneeded = () => request.result.createObjectStore('kv')
-        request.onsuccess = () => resolve(request.result)
-        request.onerror = () => reject(request.error)
+        request.onsuccess = () => {
+            // Phones can close it while the app sleeps; the next call opens it again.
+            request.result.onclose = () => (database = undefined)
+            resolve(request.result)
+        }
+        request.onerror = () => {
+            database = undefined
+            reject(request.error)
+        }
     })
     return database
 }
 
+const transaction = async (mode) => {
+    try {
+        return (await open()).transaction('kv', mode)
+    } catch (error) {
+        if (error.name !== 'InvalidStateError') throw error
+        database = undefined
+        return (await open()).transaction('kv', mode)
+    }
+}
+
 // change(current) returns the new record, or nothing to only read.
 export async function update(change) {
-    const db = await open()
+    const tx = await transaction(change ? 'readwrite' : 'readonly')
     return new Promise((resolve, reject) => {
-        const tx = db.transaction('kv', change ? 'readwrite' : 'readonly')
         const store = tx.objectStore('kv')
         const get = store.get('data')
         let value

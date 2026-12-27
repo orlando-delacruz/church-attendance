@@ -13,10 +13,58 @@
   <meta name="apple-mobile-web-app-title" content="Attendance Tracker" />
   <link rel="apple-touch-icon" href="/logo.png" />
   <title>Sabbath School Attendance</title>
+  <style>
+    body { margin: 0; }
+    #splash { display: flex; min-height: 100vh; box-sizing: border-box; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; padding: 24px; background: #004b3c; color: #fff; font: 700 18px system-ui, sans-serif; text-align: center; }
+    #splash img { width: 96px; height: 96px; padding: 10px; border-radius: 28px; background: #fff; }
+    #splash button { display: none; min-height: 52px; padding: 0 28px; border: 0; border-radius: 16px;
+      background: #f9a825; color: #10231d; font: inherit; }
+    #splash.stuck button { display: block; }
+  </style>
+  <script>
+    // Runs before the app, so a missing or slow file never leaves a blank screen.
+    (function () {
+      function help(text) {
+        var splash = document.getElementById('splash')
+        if (!splash) return
+        splash.className = 'stuck'
+        splash.querySelector('p').textContent = text
+      }
+      // Throw away the stored app files (never the attendance data) and load fresh ones.
+      window.repairApp = function () {
+        if (!navigator.onLine) return help('No internet. Connect, then try again.')
+        fetch('/', { cache: 'reload' }).then(function (page) {
+          if (!page.ok) throw new Error()
+          var workers = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations() : Promise.resolve([])
+          return workers
+            .then(function (list) { return Promise.all(list.map(function (w) { return w.unregister() })) })
+            .then(function () { return window.caches ? caches.keys() : [] })
+            .then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k) })) })
+            .then(function () { location.reload() })
+        }).catch(function () { help('No internet. Connect, then try again.') })
+      }
+      // A script or style of the app did not load: repair once by itself.
+      window.addEventListener('error', function (e) {
+        var tag = e.target && e.target.tagName
+        if ((tag !== 'SCRIPT' && tag !== 'LINK') || e.target.rel === 'manifest') return
+        if (sessionStorage.getItem('repaired')) return help('The app did not open.')
+        sessionStorage.setItem('repaired', '1')
+        window.repairApp()
+      }, true)
+      setTimeout(function () { help('This is taking long.') }, 10000)
+    })()
+  </script>
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div id="splash" role="status">
+      <img src="/logo.png" alt="" />
+      <p>Opening…</p>
+      <button type="button" onclick="repairApp()">Try again</button>
+    </div>
+  </div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 

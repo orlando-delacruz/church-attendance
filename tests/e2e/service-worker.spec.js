@@ -17,9 +17,10 @@ self.addEventListener('fetch', (e) => e.respondWith(caches.match(e.request).then
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' }
 
 // Same as Vercel here: a missing file is answered with index.html.
-async function serve(site) {
+async function serve(site, onRequest) {
     const server = http.createServer(async (req, res) => {
         if (site.delay) await new Promise((r) => setTimeout(r, site.delay))
+        onRequest?.(req.url)
         let file = path.join(site.root, decodeURIComponent(req.url.split('?')[0]))
         if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site.root, 'index.html')
         res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'text/plain', 'cache-control': 'no-store' })
@@ -63,6 +64,8 @@ async function upgrade({ page, context }, testInfo, firstWorker) {
         await expect(root).toBeVisible({ timeout: 1000 })
     }).toPass({ timeout: 20_000 })
 
+    // A repaired page installs its worker again; wait for it before cutting the internet.
+    await page.evaluate(() => navigator.serviceWorker.ready)
     await context.setOffline(true)
     await page.reload()
     await expect(root).toBeVisible()
@@ -105,4 +108,29 @@ test('a slow connection opens the stored app instead of waiting', async ({ page 
     await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible()
     expect(Date.now() - started).toBeLessThan(12_000)
     server.close()
+})
+
+test('a missing app file repairs itself instead of staying blank', async ({ page }, testInfo) => {
+    // The page asks for a script the server does not have, as an old stored page does.
+    const broken = testInfo.outputPath('broken')
+    fs.cpSync(BUILD, broken, { recursive: true })
+    const index = path.join(broken, 'index.html')
+    fs.writeFileSync(index, fs.readFileSync(index, 'utf8').replace(/index-[\w-]+\.js/, 'index-gone.js'))
+    const site = { root: broken }
+    let loads = 0
+    const server = await serve(site, (url) => {
+        // Fixed on the server by the time the app asks again.
+        if (url === '/' && ++loads === 2) site.root = BUILD
+    })
+    await page.goto(server.url)
+    await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible({ timeout: 20_000 })
+    server.close()
+})
+
+test('with no internet a broken app says so and offers to try again', async ({ page }) => {
+    await page.route('**/assets/*.js', (route) => route.abort())
+    await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => false }))
+    await page.goto('/login')
+    await expect(page.getByText('No internet. Connect, then try again.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
