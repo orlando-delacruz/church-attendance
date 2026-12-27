@@ -13,6 +13,9 @@ import {
 } from '../../services/membersService'
 import { LoadingSpinner } from '../../components/loading/loading'  // <-- Import loading spinner
 
+import LoadError from '../../components/LoadError'
+import { confirmDuplicateFamily } from '../../lib/dialogs'
+
 import * as S from './FamilyPage.styled'
 
 function FamilyPage() {
@@ -27,15 +30,15 @@ function FamilyPage() {
     const [editingFamily, setEditingFamily] = useState(null)
     const [editFamilyName, setEditFamilyName] = useState('')
 
-    const { data: families = [], isLoading } = useQuery({
+    const { data: families = [], isLoading, isLoadingError, refetch } = useQuery({
         queryKey: ['families'],
         queryFn: getFamilies,
     })
 
-    const { mutate: handleAddFamily } = useMutation({
-        mutationFn: () => addFamily(newFamilyName),
+    const { mutate: createFamily, isPending: addingFamily } = useMutation({
+        mutationFn: (name) => addFamily(name),
         onSuccess: () => {
-            queryClient.invalidateQueries(['families'])
+            queryClient.invalidateQueries()
             setNewFamilyName('')
             setShowAddFamily(false)
             Swal.fire({
@@ -48,10 +51,10 @@ function FamilyPage() {
         },
     })
 
-    const { mutate: handleEditFamily } = useMutation({
-        mutationFn: () => editFamily(editingFamily.id, editFamilyName),
+    const { mutate: updateFamily, isPending: savingFamily } = useMutation({
+        mutationFn: ({ id, name }) => editFamily(id, name),
         onSuccess: () => {
-            queryClient.invalidateQueries(['families'])
+            queryClient.invalidateQueries()
             setShowEditFamily(false)
             setEditingFamily(null)
             Swal.fire({
@@ -67,7 +70,7 @@ function FamilyPage() {
     const { mutate: handleDeleteFamily } = useMutation({
         mutationFn: (familyId) => deleteFamily(familyId),
         onSuccess: () => {
-            queryClient.invalidateQueries(['families'])
+            queryClient.invalidateQueries()
             Swal.fire({
                 icon: 'success',
                 title: 'Family Deleted!',
@@ -77,6 +80,21 @@ function FamilyPage() {
             })
         },
     })
+
+    const handleAddFamily = async () => {
+        if (!newFamilyName.trim() || addingFamily) return
+        const confirmed = await confirmDuplicateFamily(newFamilyName, families)
+        // isMutating is up to date at once, unlike isPending: stops a second fast click.
+        if (confirmed && !queryClient.isMutating()) createFamily(newFamilyName)
+    }
+
+    const handleEditFamily = async () => {
+        if (!editFamilyName.trim() || savingFamily) return
+        const confirmed = await confirmDuplicateFamily(editFamilyName, families, editingFamily.id)
+        if (confirmed && !queryClient.isMutating()) {
+            updateFamily({ id: editingFamily.id, name: editFamilyName })
+        }
+    }
 
     const confirmDeleteFamily = async (family) => {
         const result = await Swal.fire({
@@ -146,7 +164,8 @@ function FamilyPage() {
                     </S.SectionHeader>
 
                     {isLoading && <LoadingSpinner size={40} />}
-                    {!isLoading && filteredFamilies.length === 0 && (
+                    {isLoadingError && <LoadError onRetry={refetch} />}
+                    {!isLoading && !isLoadingError && filteredFamilies.length === 0 && (
                         <S.EmptyState>
                             <Icon icon="mdi:home-group" width={48} color="#d1d5db" />
                             <S.EmptyText>No families found.</S.EmptyText>
@@ -204,14 +223,14 @@ function FamilyPage() {
                                 placeholder="Family name..."
                                 value={newFamilyName}
                                 onChange={(e) => setNewFamilyName(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && newFamilyName && handleAddFamily()}
+                                onKeyDown={(e) => e.key === 'Enter' && handleAddFamily()}
                                 autoFocus
                             />
                             <S.ModalButtons>
                                 <S.ModalCancel onClick={() => { setShowAddFamily(false); setNewFamilyName('') }}>
                                     Cancel
                                 </S.ModalCancel>
-                                <S.ModalConfirm onClick={() => handleAddFamily()} disabled={!newFamilyName}>
+                                <S.ModalConfirm onClick={() => handleAddFamily()} disabled={!newFamilyName.trim() || addingFamily}>
                                     Add
                                 </S.ModalConfirm>
                             </S.ModalButtons>
@@ -228,14 +247,14 @@ function FamilyPage() {
                                 placeholder="Family name..."
                                 value={editFamilyName}
                                 onChange={(e) => setEditFamilyName(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && editFamilyName && handleEditFamily()}
+                                onKeyDown={(e) => e.key === 'Enter' && handleEditFamily()}
                                 autoFocus
                             />
                             <S.ModalButtons>
                                 <S.ModalCancel onClick={() => { setShowEditFamily(false); setEditingFamily(null) }}>
                                     Cancel
                                 </S.ModalCancel>
-                                <S.ModalConfirm onClick={() => handleEditFamily()} disabled={!editFamilyName}>
+                                <S.ModalConfirm onClick={() => handleEditFamily()} disabled={!editFamilyName.trim() || savingFamily}>
                                     Save
                                 </S.ModalConfirm>
                             </S.ModalButtons>

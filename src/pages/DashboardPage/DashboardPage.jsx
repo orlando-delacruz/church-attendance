@@ -7,13 +7,14 @@ import { supabase } from "../../lib/supabase";
 import * as S from "./DashboardPage.styled";
 import STAT_CARDS from "../../data/dashboardData";
 import { LoadingSpinner } from "../../components/loading/loading";
+import LoadError from "../../components/LoadError";
 
 /* ─── Stat card config ───────────────────────────────────── */
 
 function DashboardPage() {
   const navigate = useNavigate();
 
-  const { data: recentSessions, isLoading } = useQuery({
+  const { data: recentSessions, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ["recent-sessions"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -63,6 +64,8 @@ function DashboardPage() {
         <Icon icon="octicon:log-16" width={24} height={24} color="#F9A825" />
         Sabbath School Attendance
       </S.PageTitle>
+
+      {isLoadingError && <LoadError onRetry={refetch} />}
 
       {/* ── Today's Summary ── */}
       <S.SummarySection>

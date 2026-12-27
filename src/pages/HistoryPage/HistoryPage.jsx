@@ -7,13 +7,15 @@ import Layout from '../../components/layout'
 import { getAllSessions, deleteSession } from '../../services/historyService'
 import { LoadingSpinner } from '../../components/loading/loading'
 
+import LoadError from '../../components/LoadError'
+
 import * as S from './HistoryPage.styled'
 
 function HistoryPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const { data: sessions = [], isLoading } = useQuery({
+  const { data: sessions = [], isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['all-sessions'],
     queryFn: getAllSessions,
   })
@@ -21,8 +23,9 @@ function HistoryPage() {
   const { mutate: handleDeleteSession } = useMutation({
     mutationFn: (sessionId) => deleteSession(sessionId),
     onSuccess: () => {
-      queryClient.invalidateQueries(['all-sessions'])
-      queryClient.invalidateQueries(['recent-sessions'])
+      for (const key of ['all-sessions', 'recent-sessions', 'today-session', 'session-detail']) {
+        queryClient.invalidateQueries({ queryKey: [key] })
+      }
       Swal.fire({
         icon: 'success',
         title: 'Session Deleted!',
@@ -94,6 +97,8 @@ function HistoryPage() {
           </S.SectionTitleRow>
 
           {isLoading && <LoadingSpinner size={40} />}
+
+          {isLoadingError && <LoadError onRetry={refetch} />}
 
           <S.SessionList>
             {sessions.map((session) => {

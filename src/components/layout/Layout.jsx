@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import { supabase } from '../../lib/supabase'
+import { confirmLeave } from '../../lib/useUnsavedGuard'
 import logo from '../../assets/logo.png'
 import * as S from './Layout.styled'
 
@@ -56,7 +57,9 @@ function Layout({ children }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
+    if (!(await confirmLeave())) return
+    // 'local' keeps the same account signed in on other devices.
+    await supabase.auth.signOut({ scope: 'local' })
     window.location.href = '/login'
   }
 

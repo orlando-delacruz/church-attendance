@@ -7,6 +7,8 @@ import Layout from '../../components/layout'
 import { getSessionDetail } from '../../services/historyService'
 import { LoadingSpinner } from '../../components/loading/loading' 
 
+import LoadError from '../../components/LoadError'
+
 import * as S from './HistoryDetail.styled'
 
 function HistoryDetailPage() {
@@ -15,7 +17,7 @@ function HistoryDetailPage() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
 
-  const { data: session, isLoading } = useQuery({
+  const { data: session, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['session-detail', sessionId],
     queryFn: () => getSessionDetail(sessionId),
   })
@@ -37,12 +39,16 @@ function HistoryDetailPage() {
       return matchSearch && matchFilter
     })
 
-    return filtered.reduce((groups, record) => {
-      const familyName = record.members?.families?.family_name || 'Others'
-      if (!groups[familyName]) groups[familyName] = []
-      groups[familyName].push(record.members)
-      return groups
-    }, {})
+    // Grouped by ID: two families can share a name.
+    const groups = new Map()
+    for (const { members } of filtered) {
+      const id = members?.family_id ?? 'others'
+      if (!groups.has(id)) {
+        groups.set(id, { id, name: members?.families?.family_name || 'Others', members: [] })
+      }
+      groups.get(id).members.push(members)
+    }
+    return [...groups.values()]
   }, [presentRecords, search, filter])
 
   return (
@@ -98,10 +104,12 @@ function HistoryDetailPage() {
 
           {isLoading && <LoadingSpinner size={40} />}
 
+          {isLoadingError && <LoadError onRetry={refetch} />}
+
           <S.MemberList>
-            {Object.entries(groupedMembers).map(([familyName, members]) => (
-              <S.FamilyCard key={familyName}>
-                <S.FamilyName>{familyName}</S.FamilyName>
+            {groupedMembers.map(({ id, name, members }) => (
+              <S.FamilyCard key={id}>
+                <S.FamilyName>{name}</S.FamilyName>
                 <S.MemberDivider>
                   {members.map((member) => (
                     <S.MemberItem key={member.id}>
@@ -118,7 +126,7 @@ function HistoryDetailPage() {
               </S.FamilyCard>
             ))}
 
-            {!isLoading && Object.keys(groupedMembers).length === 0 && (
+            {!isLoading && !isLoadingError && groupedMembers.length === 0 && (
               <S.EmptyText>Walang nahanap na members.</S.EmptyText>
             )}
           </S.MemberList>

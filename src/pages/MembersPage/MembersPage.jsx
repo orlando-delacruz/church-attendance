@@ -8,6 +8,9 @@ import Layout from '../../components/layout'
 import { getFamilies, addFamily, editFamily, addMember, editMember, deleteMember, deleteFamily } from '../../services/membersService'
 import { LoadingSpinner } from '../../components/loading/loading'  // <-- Import loading spinner
 
+import LoadError from '../../components/LoadError'
+import { confirmDuplicateFamily } from '../../lib/dialogs'
+
 import * as S from './MemberPage.styled'
 
 function MembersPage() {
@@ -32,26 +35,25 @@ function MembersPage() {
     const [editMemberCategory, setEditMemberCategory] = useState('Youth')
     const [editMemberFamilyId, setEditMemberFamilyId] = useState('')
 
-    const { data: families = [], isLoading } = useQuery({
+    const { data: families = [], isLoading, isLoadingError, refetch } = useQuery({
         queryKey: ['families'],
         queryFn: getFamilies,
     })
 
-    const { mutate: handleAddFamily } = useMutation({
-        mutationFn: () => addFamily(newFamilyName),
+    const { mutate: createFamily, isPending: addingFamily } = useMutation({
+        mutationFn: (name) => addFamily(name),
         onSuccess: () => {
-            queryClient.invalidateQueries(['families'])
+            queryClient.invalidateQueries()
             setNewFamilyName('')
             setShowAddFamily(false)
             Swal.fire({ icon: 'success', title: 'Family Added!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
         }
     })
 
-    const { mutate: handleAddMember } = useMutation({
+    const { mutate: handleAddMember, isPending: addingMember } = useMutation({
         mutationFn: () => addMember(selectedFamilyId, newMemberName, newMemberCategory),
         onSuccess: () => {
-            queryClient.invalidateQueries(['families'])
-            queryClient.invalidateQueries(['members'])
+            queryClient.invalidateQueries()
             setNewMemberName(''); setSelectedFamilyId(''); setShowAddMember(false)
             Swal.fire({ icon: 'success', title: 'Member Added!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
         }
@@ -60,8 +62,7 @@ function MembersPage() {
     const { mutate: handleDeleteMember } = useMutation({
         mutationFn: (memberId) => deleteMember(memberId),
         onSuccess: () => {
-            queryClient.invalidateQueries(['families'])
-            queryClient.invalidateQueries(['members'])
+            queryClient.invalidateQueries()
             Swal.fire({ icon: 'success', title: 'Member Deleted!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
         }
     })
@@ -69,29 +70,43 @@ function MembersPage() {
     const { mutate: handleDeleteFamily } = useMutation({
         mutationFn: (familyId) => deleteFamily(familyId),
         onSuccess: () => {
-            queryClient.invalidateQueries(['families'])
+            queryClient.invalidateQueries()
             Swal.fire({ icon: 'success', title: 'Family Deleted!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
         }
     })
 
-    const { mutate: handleEditFamily } = useMutation({
-        mutationFn: () => editFamily(editingFamily.id, editFamilyName),
+    const { mutate: updateFamily, isPending: savingFamily } = useMutation({
+        mutationFn: ({ id, name }) => editFamily(id, name),
         onSuccess: () => {
-            queryClient.invalidateQueries(['families'])
+            queryClient.invalidateQueries()
             setShowEditFamily(false); setEditingFamily(null)
             Swal.fire({ icon: 'success', title: 'Family Updated!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
         }
     })
 
-    const { mutate: handleEditMember } = useMutation({
+    const { mutate: handleEditMember, isPending: savingMember } = useMutation({
         mutationFn: () => editMember(editingMember.id, editMemberName, editMemberCategory, editMemberFamilyId),
         onSuccess: () => {
-            queryClient.invalidateQueries(['families'])
-            queryClient.invalidateQueries(['members'])
+            queryClient.invalidateQueries()
             setShowEditMember(false); setEditingMember(null)
             Swal.fire({ icon: 'success', title: 'Member Updated!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
         }
     })
+
+    const handleAddFamily = async () => {
+        if (!newFamilyName.trim() || addingFamily) return
+        const confirmed = await confirmDuplicateFamily(newFamilyName, families)
+        // isMutating is up to date at once, unlike isPending: stops a second fast click.
+        if (confirmed && !queryClient.isMutating()) createFamily(newFamilyName)
+    }
+
+    const handleEditFamily = async () => {
+        if (!editFamilyName.trim() || savingFamily) return
+        const confirmed = await confirmDuplicateFamily(editFamilyName, families, editingFamily.id)
+        if (confirmed && !queryClient.isMutating()) {
+            updateFamily({ id: editingFamily.id, name: editFamilyName })
+        }
+    }
 
     const confirmDeleteMember = async (member) => {
         const result = await Swal.fire({
@@ -124,7 +139,8 @@ function MembersPage() {
                 return matchSearch && matchFilter
             })
         }))
-        .filter((family) => family.members.length > 0)
+        // New families with no members yet stay visible until a search or filter is applied.
+        .filter((family) => family.members.length > 0 || (!search && filter === 'All'))
 
     return (
         <Layout>
@@ -190,6 +206,7 @@ function MembersPage() {
                     </S.SectionHeader>
 
                     {isLoading && <LoadingSpinner size={40} />}  {/* <-- Replaced loading text */}
+                    {isLoadingError && <LoadError onRetry={refetch} />}
 
                     <S.MemberList>
                         {filteredFamilies.map((family) => (
@@ -251,7 +268,7 @@ function MembersPage() {
                             />
                             <S.ModalButtons>
                                 <S.ModalCancel onClick={() => setShowAddFamily(false)}>Cancel</S.ModalCancel>
-                                <S.ModalConfirm onClick={() => handleAddFamily()} disabled={!newFamilyName}>Add</S.ModalConfirm>
+                                <S.ModalConfirm onClick={() => handleAddFamily()} disabled={!newFamilyName.trim() || addingFamily}>Add</S.ModalConfirm>
                             </S.ModalButtons>
                         </S.ModalCard>
                     </S.Overlay>
@@ -282,7 +299,7 @@ function MembersPage() {
                             </S.SelectWrapper>
                             <S.ModalButtons>
                                 <S.ModalCancel onClick={() => setShowAddMember(false)}>Cancel</S.ModalCancel>
-                                <S.ModalConfirm onClick={() => handleAddMember()} disabled={!newMemberName || !selectedFamilyId}>Add</S.ModalConfirm>
+                                <S.ModalConfirm onClick={() => queryClient.isMutating() || handleAddMember()} disabled={!newMemberName.trim() || !selectedFamilyId || addingMember}>Add</S.ModalConfirm>
                             </S.ModalButtons>
                         </S.ModalCard>
                     </S.Overlay>
@@ -300,7 +317,7 @@ function MembersPage() {
                             />
                             <S.ModalButtons>
                                 <S.ModalCancel onClick={() => setShowEditFamily(false)}>Cancel</S.ModalCancel>
-                                <S.ModalConfirm onClick={() => handleEditFamily()} disabled={!editFamilyName}>Save</S.ModalConfirm>
+                                <S.ModalConfirm onClick={() => handleEditFamily()} disabled={!editFamilyName.trim() || savingFamily}>Save</S.ModalConfirm>
                             </S.ModalButtons>
                         </S.ModalCard>
                     </S.Overlay>
@@ -331,7 +348,7 @@ function MembersPage() {
                             </S.SelectWrapper>
                             <S.ModalButtons>
                                 <S.ModalCancel onClick={() => setShowEditMember(false)}>Cancel</S.ModalCancel>
-                                <S.ModalConfirm onClick={() => handleEditMember()} disabled={!editMemberName || !editMemberFamilyId}>Save</S.ModalConfirm>
+                                <S.ModalConfirm onClick={() => handleEditMember()} disabled={!editMemberName.trim() || !editMemberFamilyId || savingMember}>Save</S.ModalConfirm>
                             </S.ModalButtons>
                         </S.ModalCard>
                     </S.Overlay>

@@ -28,6 +28,7 @@ export const getSessionDetail = async (sessionId) => {
           id,
           name,
           category,
+          family_id,
           families (family_name)
         )
       )

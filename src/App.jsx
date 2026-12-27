@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { createBrowserRouter, RouterProvider, Routes, Route } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
@@ -18,29 +18,13 @@ function ProtectedRoute({ user, children }) {
   return children
 }
 
-function App() {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+const UserContext = createContext(null)
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-    })
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ?? null)
-      }
-    )
-
-    return () => subscription.unsubscribe()
-  }, [])
-
-  if (loading) return <div>Loading...</div>
+function AppRoutes() {
+  const user = useContext(UserContext)
 
   return (
-    <BrowserRouter>
+    <>
       <InstallPrompt />
       <Routes>
         <Route path="/login" element={<LoginPage user={user} />} />
@@ -80,7 +64,38 @@ function App() {
           </ProtectedRoute>
         } />
       </Routes>
-    </BrowserRouter>
+    </>
+  )
+}
+
+// A data router is needed for useBlocker (unsaved attendance warning).
+const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }])
+
+function App() {
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null)
+      setLoading(false)
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user ?? null)
+      }
+    )
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  if (loading) return <div>Loading...</div>
+
+  return (
+    <UserContext.Provider value={user}>
+      <RouterProvider router={router} />
+    </UserContext.Provider>
   )
 }
 

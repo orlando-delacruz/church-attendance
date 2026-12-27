@@ -1,6 +1,12 @@
 // src/services/membersService.js
 import { supabase } from '../lib/supabase'
 
+const cleanName = (name) => {
+    const value = name.trim()
+    if (!value) throw new Error('Name is required')
+    return value
+}
+
 export const getFamilies = async () => {
     const { data, error } = await supabase
         .from('families')
@@ -14,7 +20,7 @@ export const getFamilies = async () => {
 export const addFamily = async (familyName) => {
     const { data, error } = await supabase
         .from('families')
-        .insert({ family_name: familyName })
+        .insert({ family_name: cleanName(familyName) })
         .select()
         .single()
 
@@ -25,7 +31,7 @@ export const addFamily = async (familyName) => {
 export const editFamily = async (familyId, familyName) => {
     const { data, error } = await supabase
         .from('families')
-        .update({ family_name: familyName })
+        .update({ family_name: cleanName(familyName) })
         .eq('id', familyId)
         .select()
         .single()
@@ -37,7 +43,7 @@ export const editFamily = async (familyId, familyName) => {
 export const addMember = async (familyId, name, category) => {
     const { data, error } = await supabase
         .from('members')
-        .insert({ family_id: familyId, name, category })
+        .insert({ family_id: familyId, name: cleanName(name), category })
         .select()
         .single()
 
@@ -48,7 +54,7 @@ export const addMember = async (familyId, name, category) => {
 export const editMember = async (memberId, name, category, familyId) => {
     const { data, error } = await supabase
         .from('members')
-        .update({ name, category, family_id: familyId })
+        .update({ name: cleanName(name), category, family_id: familyId })
         .eq('id', memberId)
         .select()
         .single()

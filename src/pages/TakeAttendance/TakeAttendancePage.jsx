@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -13,10 +13,16 @@ import {
   saveAttendance,
 } from "../../services/attendanceService";
 import { LoadingSpinner } from "../../components/loading/loading";
+import LoadError from "../../components/LoadError";
+import { confirmDiscard } from "../../lib/dialogs";
+import { useUnsavedGuard } from "../../lib/useUnsavedGuard";
 import * as S from "./TakeAttendancePage.styled";
 import "react-datepicker/dist/react-datepicker.css";
 
 const FILTERS = ["All", "Youth", "Adult", "Children"];
+const NONE = [];
+
+const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
 
 function TakeAttendancePage() {
   const navigate = useNavigate();
@@ -30,51 +36,82 @@ function TakeAttendancePage() {
     [selectedDateObj]
   );
 
-  const [isUpdate, setIsUpdate] = useState(false);
-  const [presentIds, setPresentIds] = useState([]);
-  const [loadedDateStr, setLoadedDateStr] = useState(null);
+  // Unsaved ticks for one date. Without them the screen shows what is saved.
+  const [draft, setDraft] = useState(null);
 
   const todayFormatted = format(selectedDateObj, "MMMM d, yyyy");
 
-  const { data: members = [], isLoading: membersLoading } = useQuery({
+  const membersQuery = useQuery({
     queryKey: ["members"],
     queryFn: getMembers,
   });
+  const members = membersQuery.data ?? NONE;
 
-  const { data: todaySession, isLoading: sessionLoading } = useQuery({
+  // gcTime 0: a revisited date is always loaded again, never shown from cache.
+  const sessionQuery = useQuery({
     queryKey: ["today-session", selectedDateStr],
     queryFn: () => getTodaySession(selectedDateStr),
     staleTime: 0,
+    gcTime: 0,
   });
+  const session = sessionQuery.data; // undefined: not loaded, null: none yet
 
-  useEffect(() => {
-    if (loadedDateStr === selectedDateStr) return;
-    if (todaySession === undefined) return;
+  const savedIds = useMemo(
+    () =>
+      session?.attendance_records
+        ?.filter((r) => r.present)
+        .map((r) => r.member_id) ?? NONE,
+    [session]
+  );
 
-    setLoadedDateStr(selectedDateStr);
+  const hasDraft = draft?.date === selectedDateStr;
+  const presentIds = hasDraft ? draft.ids : savedIds;
+  const isUpdate = Boolean(session);
+  const isReady = session !== undefined && membersQuery.data !== undefined;
+  const loadFailed = sessionQuery.isLoadingError || membersQuery.isLoadingError;
 
-    if (todaySession) {
-      const existingIds =
-        todaySession.attendance_records
-          ?.filter((r) => r.present)
-          .map((r) => r.member_id) || [];
-      setPresentIds(existingIds);
-      setIsUpdate(true);
-    } else {
-      setPresentIds([]);
-      setIsUpdate(false);
-    }
-  }, [todaySession, selectedDateStr, loadedDateStr]);
+  const submit = useMutation({
+    mutationFn: async ({ date, ids }) => {
+      const target = await getOrCreateSession(date);
+      await saveAttendance(target.id, ids);
+    },
+    // Keep the ticks until the save succeeds, so a failed save can be retried.
+    onMutate: ({ date, ids }) => setDraft({ date, ids }),
+    onSuccess: async (_data, variables) => {
+      await Promise.all(
+        ["today-session", "recent-sessions", "all-sessions", "session-detail"].map(
+          (key) => queryClient.invalidateQueries({ queryKey: [key] })
+        )
+      );
+      setDraft(null);
+      Swal.fire({
+        icon: "success",
+        title: variables.wasUpdate ? "Attendance Updated!" : "Attendance Saved!",
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      }).then(() => navigate("/dashboard"));
+    },
+  });
+  const isSaving = submit.isPending;
 
-  const handleDateChange = (date) => {
+  const isDirty = hasDraft && (submit.isError || !sameIds(draft.ids, savedIds));
+  useUnsavedGuard(isDirty);
+
+  const setPresentIds = (update) => {
+    if (isSaving) return;
+    setDraft((prev) => ({
+      date: selectedDateStr,
+      ids: update(prev?.date === selectedDateStr ? prev.ids : savedIds),
+    }));
+  };
+
+  const handleDateChange = async (date) => {
+    if (!date || format(date, "yyyy-MM-dd") === selectedDateStr) return;
+    if (isDirty && !(await confirmDiscard())) return;
+    setDraft(null);
+    submit.reset();
     setSelectedDateObj(date);
-    setPresentIds([]);
-    setIsUpdate(false);
-    setLoadedDateStr(null);
-    queryClient.invalidateQueries([
-      "today-session",
-      format(date, "yyyy-MM-dd"),
-    ]);
   };
 
   const toggleMember = (memberId) => {
@@ -110,12 +147,20 @@ function TakeAttendancePage() {
       const matchFilter = filter === "All" || m.category === filter;
       return matchSearch && matchFilter;
     });
-    return filtered.reduce((groups, member) => {
-      const familyName = member.families?.family_name || "Others";
-      if (!groups[familyName]) groups[familyName] = [];
-      groups[familyName].push(member);
-      return groups;
-    }, {});
+    // Grouped by ID: two families can share a name.
+    const groups = new Map();
+    for (const member of filtered) {
+      const id = member.family_id ?? "others";
+      if (!groups.has(id)) {
+        groups.set(id, {
+          id,
+          name: member.families?.family_name || "Others",
+          members: [],
+        });
+      }
+      groups.get(id).members.push(member);
+    }
+    return [...groups.values()];
   }, [members, search, filter]);
 
   const totals = useMemo(() => {
@@ -128,36 +173,8 @@ function TakeAttendancePage() {
     };
   }, [presentIds, members]);
 
-  const { mutate: submitAttendance, isLoading: isSaving } = useMutation({
-    mutationFn: async () => {
-      const session = await getOrCreateSession(selectedDateStr);
-      await saveAttendance(session.id, presentIds);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries(["recent-sessions"]);
-      queryClient.invalidateQueries(["today-session"]);
-      Swal.fire({
-        icon: "success",
-        title: isUpdate ? "Attendance Updated!" : "Attendance Saved!",
-        showConfirmButton: false,
-        timer: 1500,
-        timerProgressBar: true,
-      }).then(() => navigate("/dashboard"));
-    },
-    onError: (error) => {
-      Swal.fire({
-        icon: "error",
-        title: "Error!",
-        text: error.message,
-        confirmButtonColor: "#F9A825",
-      });
-    },
-  });
-
-  const isLoading = membersLoading || sessionLoading;
-
   const clearAll = () => {
-    setPresentIds([]);
+    setPresentIds(() => []);
   };
 
   return (
@@ -245,16 +262,25 @@ function TakeAttendancePage() {
         ))}
       </S.FilterRow>
 
-      {isLoading && <LoadingSpinner size={40} />}
+      {loadFailed ? (
+        <LoadError
+          onRetry={() => {
+            membersQuery.refetch();
+            sessionQuery.refetch();
+          }}
+        />
+      ) : (
+        !isReady && <LoadingSpinner size={40} />
+      )}
 
       <S.MemberList>
-        {Object.entries(groupedMembers).map(([familyName, familyMembers]) => {
+        {(isReady ? groupedMembers : NONE).map(({ id, name, members: familyMembers }) => {
           const allPresent = isFamilyAllPresent(familyMembers);
           const partial = isFamilyPartial(familyMembers);
           return (
-            <S.FamilyGroup key={familyName}>
+            <S.FamilyGroup key={id}>
               <S.FamilyHeader onClick={() => toggleFamily(familyMembers)}>
-                <S.FamilyName>{familyName}</S.FamilyName>
+                <S.FamilyName>{name}</S.FamilyName>
                 <S.FamilyCheckbox $allPresent={allPresent} $partial={partial}>
                   {allPresent ? (
                     <Icon icon="mdi:check" width={12} color="#fff" />
@@ -308,11 +334,17 @@ function TakeAttendancePage() {
           </S.SummaryLine>
         </S.SummaryStats>
         <S.ButtonGroup>
-          <S.ClearButton onClick={clearAll} disabled={presentIds.length === 0}>
+          <S.ClearButton onClick={clearAll} disabled={!isReady || presentIds.length === 0}>
             <Icon icon="mdi:close-circle-outline" width={18} height={18} />
             Clear Check
           </S.ClearButton>
-          <S.SubmitButton onClick={() => submitAttendance()} disabled={isSaving}>
+          <S.SubmitButton
+            onClick={() => {
+              if (queryClient.isMutating()) return;
+              submit.mutate({ date: selectedDateStr, ids: presentIds, wasUpdate: isUpdate });
+            }}
+            disabled={!isReady || isSaving}
+          >
             <Icon icon="material-symbols:check-rounded" width={18} height={18} />
             {isSaving ? "Saving..." : isUpdate ? "Update" : "Submit"}
           </S.SubmitButton>
