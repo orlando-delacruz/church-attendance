@@ -13,7 +13,7 @@ React 19 + Vite, plain JavaScript (no TypeScript), styled-components, TanStack Q
 - `npm install`
 - `npm run dev`, `npm run build`, `npm run preview`
 - `npm run lint`
-- There are no tests.
+- `npm run test:e2e` runs the browser tests in `tests/e2e/` against a simulated database (never the live one). First time on a computer: `npx playwright install chromium`.
 
 Needs `.env` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never commit it or print its values.
 

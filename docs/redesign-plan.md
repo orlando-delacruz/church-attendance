@@ -1,6 +1,6 @@
 # App redesign: implementation plan
 
-Status: waiting for approval. No app code has been changed for the redesign.
+Status: Phase 0 done. No app screens have been changed yet.
 Design to match: [prototype, version 2](https://claude.ai/artifact/D3RYW5cQ7nVS2UskHHhbpn).
 
 ## Rules for every phase

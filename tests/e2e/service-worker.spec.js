@@ -1,0 +1,75 @@
+// Checks that an installed app moves to a new release instead of going blank.
+import fs from 'node:fs'
+import http from 'node:http'
+import path from 'node:path'
+import { test, expect } from './fixtures.js'
+
+test.use({ serviceWorkers: 'allow' })
+
+const BUILD = path.resolve('dist-e2e')
+// The cache-first worker that was live before the fix.
+const OLD_WORKER = `
+const NAME = 'att-tracker-v1'
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(NAME).then((c) => c.addAll(['/', '/index.html']))); self.skipWaiting() })
+self.addEventListener('activate', () => self.clients.claim())
+self.addEventListener('fetch', (e) => e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request))))
+`
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' }
+
+// Same as Vercel here: a missing file is answered with index.html.
+async function serve(site) {
+    const server = http.createServer((req, res) => {
+        let file = path.join(site.root, decodeURIComponent(req.url.split('?')[0]))
+        if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site.root, 'index.html')
+        res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'text/plain', 'cache-control': 'no-store' })
+        fs.createReadStream(file).pipe(res)
+    })
+    await new Promise((r) => server.listen(0, '127.0.0.1', r))
+    return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() }
+}
+
+// A copy of the build whose main script has a new name, like a later release.
+function release(dir, name, worker) {
+    fs.cpSync(BUILD, dir, { recursive: true })
+    const index = path.join(dir, 'index.html')
+    const html = fs.readFileSync(index, 'utf8')
+    const script = html.match(/index-[^"]+\.js/)[0]
+    fs.renameSync(path.join(dir, 'assets', script), path.join(dir, 'assets', name))
+    fs.writeFileSync(index, html.replace(script, name))
+    if (worker) fs.writeFileSync(path.join(dir, 'sw.js'), worker)
+    return dir
+}
+
+async function upgrade({ page, context }, testInfo, firstWorker) {
+    const site = { root: release(testInfo.outputPath('first'), 'index-first.js', firstWorker) }
+    const server = await serve(site)
+    const root = page.locator('#root > *').first()
+    const script = page.locator('script[type=module]')
+
+    // The app sends a signed-out visitor to /login, so wait for that before going on.
+    await page.goto(server.url)
+    await page.waitForURL('**/login')
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await page.reload()
+    await expect(root).toBeVisible()
+
+    site.root = release(testInfo.outputPath('second'), 'index-second.js')
+    await expect(async () => {
+        await page.goto(server.url)
+        await expect(script).toHaveAttribute('src', /index-second\.js/, { timeout: 1000 })
+        await expect(root).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 20_000 })
+
+    await context.setOffline(true)
+    await page.reload()
+    await expect(root).toBeVisible()
+    server.close()
+}
+
+test('a phone stuck on the old worker recovers', async ({ page, context }, testInfo) => {
+    await upgrade({ page, context }, testInfo, OLD_WORKER)
+})
+
+test('a new release is picked up and still opens offline', async ({ page, context }, testInfo) => {
+    await upgrade({ page, context }, testInfo)
+})

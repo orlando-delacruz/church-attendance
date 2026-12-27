@@ -47,6 +47,7 @@ The database needs the `families`, `members`, `attendance_sessions` and `attenda
 | `npm run build` | Build for production into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run ESLint |
+| `npm run test:e2e` | Run the browser tests (first time: `npx playwright install chromium`) |
 
 ## Deploy
 
