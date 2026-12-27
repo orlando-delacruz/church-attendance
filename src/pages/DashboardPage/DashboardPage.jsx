@@ -4,6 +4,7 @@ import { Icon } from "@iconify/react";
 import Layout from "../../components/layout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../../lib/supabase";
+import { formatDate, sessionTotals } from "../../lib/format";
 import * as S from "./DashboardPage.styled";
 import STAT_CARDS from "../../data/dashboardData";
 import { LoadingSpinner } from "../../components/loading/loading";
@@ -36,26 +37,8 @@ function DashboardPage() {
     },
   });
 
-  const computeTotals = (session) => {
-    const records = session.attendance_records?.filter((r) => r.present) || [];
-    return {
-      total: records.length,
-      youth: records.filter((r) => r.members?.category === "Youth").length,
-      adult: records.filter((r) => r.members?.category === "Adult").length,
-      children: records.filter((r) => r.members?.category === "Children")
-        .length,
-    };
-  };
-
   const latestSession = recentSessions?.[0];
-  const latestTotals = latestSession ? computeTotals(latestSession) : null;
-
-  const formatDate = (dateStr) =>
-    new Date(dateStr + "T00:00:00").toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
+  const latestTotals = latestSession ? sessionTotals(latestSession) : null;
 
   return (
     <Layout>
@@ -123,7 +106,7 @@ function DashboardPage() {
           )}
 
           {recentSessions?.map((session, idx) => {
-            const totals = computeTotals(session);
+            const totals = sessionTotals(session);
             const striped = idx % 2 !== 0;
             return (
               <S.TableRow

@@ -32,7 +32,7 @@ function InstallPrompt() {
             boxShadow: '0 8px 32px rgba(0,0,0,0.15)', padding: '16px 20px',
             display: 'flex', alignItems: 'center', gap: 12,
             zIndex: 9999, width: 'calc(100% - 48px)', maxWidth: 400,
-            fontFamily: "'Inter', sans-serif",
+            fontFamily: "'Figtree', system-ui, sans-serif",
         }}>
             <Icon icon="mdi:download-circle" width={36} color="#F9A825" />
             <div style={{ flex: 1 }}>

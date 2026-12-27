@@ -53,16 +53,39 @@ const GlobalStyle = createGlobalStyle`
     display: block;
   }
 
-  /* Mobile base */
-  html {
-    font-size: 16px;
+  body {
+    font-variant-numeric: tabular-nums;
+  }
 
-    ${({ theme }) => theme.media.sm} {
-      font-size: 15px;
-    }
+  :focus-visible {
+    outline: 3px solid ${({ theme }) => theme.accent};
+    outline-offset: 2px;
+  }
 
-    ${({ theme }) => theme.media.xs} {
-      font-size: 14px;
+  /* Popups (sweetalert2) */
+  .swal2-popup {
+    border-radius: 26px;
+    font-family: ${({ theme }) => theme.typography.fontBody};
+    color: ${({ theme }) => theme.textPrimary};
+  }
+
+  .swal2-title {
+    font-size: 24px;
+    font-weight: 800;
+  }
+
+  .swal2-actions button {
+    min-height: 48px;
+    min-width: 128px;
+    border-radius: 16px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
     }
   }
 `

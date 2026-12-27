@@ -4,7 +4,6 @@ import { Icon } from "@iconify/react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import DatePicker from "react-datepicker";
 import { format } from "date-fns";
-import Swal from "sweetalert2";
 import Layout from "../../components/layout";
 import {
   getMembers,
@@ -14,7 +13,8 @@ import {
 } from "../../services/attendanceService";
 import { LoadingSpinner } from "../../components/loading/loading";
 import LoadError from "../../components/LoadError";
-import { confirmDiscard } from "../../lib/dialogs";
+import { confirmDiscard, showSuccess } from "../../lib/dialogs";
+import { countByGroup } from "../../lib/format";
 import { useUnsavedGuard } from "../../lib/useUnsavedGuard";
 import * as S from "./TakeAttendancePage.styled";
 import "react-datepicker/dist/react-datepicker.css";
@@ -84,13 +84,7 @@ function TakeAttendancePage() {
         )
       );
       setDraft(null);
-      Swal.fire({
-        icon: "success",
-        title: variables.wasUpdate ? "Attendance Updated!" : "Attendance Saved!",
-        showConfirmButton: false,
-        timer: 1500,
-        timerProgressBar: true,
-      }).then(() => navigate("/dashboard"));
+      showSuccess(variables.wasUpdate ? "Attendance Updated!" : "Attendance Saved!").then(() => navigate("/dashboard"));
     },
   });
   const isSaving = submit.isPending;
@@ -163,15 +157,10 @@ function TakeAttendancePage() {
     return [...groups.values()];
   }, [members, search, filter]);
 
-  const totals = useMemo(() => {
-    const presentMembers = members.filter((m) => presentIds.includes(m.id));
-    return {
-      total: presentMembers.length,
-      youth: presentMembers.filter((m) => m.category === "Youth").length,
-      adult: presentMembers.filter((m) => m.category === "Adult").length,
-      children: presentMembers.filter((m) => m.category === "Children").length,
-    };
-  }, [presentIds, members]);
+  const totals = useMemo(
+    () => countByGroup(members.filter((m) => presentIds.includes(m.id))),
+    [presentIds, members]
+  );
 
   const clearAll = () => {
     setPresentIds(() => []);

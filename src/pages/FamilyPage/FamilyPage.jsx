@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '@iconify/react'
-import Swal from 'sweetalert2'
 import Layout from '../../components/layout'
 import {
     getFamilies,
@@ -14,7 +13,7 @@ import {
 import { LoadingSpinner } from '../../components/loading/loading'  // <-- Import loading spinner
 
 import LoadError from '../../components/LoadError'
-import { confirmDuplicateFamily } from '../../lib/dialogs'
+import { confirmDelete, confirmDuplicateFamily, showSuccess } from '../../lib/dialogs'
 
 import * as S from './FamilyPage.styled'
 
@@ -41,13 +40,7 @@ function FamilyPage() {
             queryClient.invalidateQueries()
             setNewFamilyName('')
             setShowAddFamily(false)
-            Swal.fire({
-                icon: 'success',
-                title: 'Family Added!',
-                showConfirmButton: false,
-                timer: 1500,
-                timerProgressBar: true,
-            })
+            showSuccess('Family Added!')
         },
     })
 
@@ -57,13 +50,7 @@ function FamilyPage() {
             queryClient.invalidateQueries()
             setShowEditFamily(false)
             setEditingFamily(null)
-            Swal.fire({
-                icon: 'success',
-                title: 'Family Updated!',
-                showConfirmButton: false,
-                timer: 1500,
-                timerProgressBar: true,
-            })
+            showSuccess('Family Updated!')
         },
     })
 
@@ -71,13 +58,7 @@ function FamilyPage() {
         mutationFn: (familyId) => deleteFamily(familyId),
         onSuccess: () => {
             queryClient.invalidateQueries()
-            Swal.fire({
-                icon: 'success',
-                title: 'Family Deleted!',
-                showConfirmButton: false,
-                timer: 1500,
-                timerProgressBar: true,
-            })
+            showSuccess('Family Deleted!')
         },
     })
 
@@ -97,17 +78,8 @@ function FamilyPage() {
     }
 
     const confirmDeleteFamily = async (family) => {
-        const result = await Swal.fire({
-            title: 'Delete Family?',
-            text: `"${family.family_name}" and all its members will be permanently removed.`,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#ef4444',
-            cancelButtonColor: '#6b7280',
-            confirmButtonText: 'Yes, delete!',
-            cancelButtonText: 'Cancel',
-        })
-        if (result.isConfirmed) handleDeleteFamily(family.id)
+        const confirmed = await confirmDelete('Delete family?', `"${family.family_name}" and all its members will be permanently removed.`)
+        if (confirmed) handleDeleteFamily(family.id)
     }
 
     const filteredFamilies = families.filter((f) =>

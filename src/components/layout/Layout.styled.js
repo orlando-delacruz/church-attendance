@@ -58,7 +58,7 @@ export const BrandText = styled.div`
 `
 
 export const AppTitle = styled.span`
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: 14px;
   font-weight: 600;
   line-height: 21px;
@@ -66,7 +66,7 @@ export const AppTitle = styled.span`
 `
 
 export const AppSubtitle = styled.span`
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: 10px;
   font-weight: 400;
   line-height: 15px;
@@ -157,7 +157,7 @@ export const SidebarBrandText = styled.div`
 `
 
 export const SidebarTitle = styled.span`
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: 13px;
   font-weight: 600;
   line-height: 19px;
@@ -165,7 +165,7 @@ export const SidebarTitle = styled.span`
 `
 
 export const SidebarSubtitle = styled.span`
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: 9px;
   font-weight: 400;
   line-height: 14px;
@@ -194,7 +194,7 @@ export const NavLink = styled.button`
   background: ${({ $active }) => ($active ? '#FFF8E1' : 'transparent')};
   border-radius: 8px;
   cursor: pointer;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: 13px;
   font-weight: ${({ $active }) => ($active ? 600 : 400)};
   color: ${({ $active }) => ($active ? '#F9A825' : '#374151')};
@@ -227,7 +227,7 @@ export const LogoutButton = styled.button`
   background: transparent;
   border-radius: 8px;
   cursor: pointer;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: 13px;
   font-weight: 400;
   color: #ef4444;

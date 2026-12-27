@@ -2,13 +2,14 @@
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '@iconify/react'
-import Swal from 'sweetalert2'
 import Layout from '../../components/layout'
 import { getAllSessions, deleteSession } from '../../services/historyService'
 import { LoadingSpinner } from '../../components/loading/loading'
 
 import LoadError from '../../components/LoadError'
 
+import { confirmDelete, showSuccess } from '../../lib/dialogs'
+import { formatDate, sessionTotals } from '../../lib/format'
 import * as S from './HistoryPage.styled'
 
 function HistoryPage() {
@@ -26,44 +27,13 @@ function HistoryPage() {
       for (const key of ['all-sessions', 'recent-sessions', 'today-session', 'session-detail']) {
         queryClient.invalidateQueries({ queryKey: [key] })
       }
-      Swal.fire({
-        icon: 'success',
-        title: 'Session Deleted!',
-        showConfirmButton: false,
-        timer: 1500,
-        timerProgressBar: true,
-      })
+      showSuccess('Session Deleted!')
     }
   })
 
   const confirmDeleteSession = async (session) => {
-    const result = await Swal.fire({
-      title: 'Delete Session?',
-      text: `Attendance record for ${formatDate(session.date)} will be permanently removed.`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Yes, delete!',
-      cancelButtonText: 'Cancel',
-    })
-    if (result.isConfirmed) handleDeleteSession(session.id)
-  }
-
-  const computeTotals = (session) => {
-    const records = session.attendance_records?.filter(r => r.present) || []
-    return {
-      total: records.length,
-      youth: records.filter(r => r.members?.category === 'Youth').length,
-      adult: records.filter(r => r.members?.category === 'Adult').length,
-      children: records.filter(r => r.members?.category === 'Children').length,
-    }
-  }
-
-  const formatDate = (dateStr) => {
-    return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', {
-      month: 'long', day: 'numeric', year: 'numeric'
-    })
+    const confirmed = await confirmDelete('Delete attendance?', `Attendance for ${formatDate(session.date)} will be permanently removed.`)
+    if (confirmed) handleDeleteSession(session.id)
   }
 
   return (
@@ -102,7 +72,7 @@ function HistoryPage() {
 
           <S.SessionList>
             {sessions.map((session) => {
-              const totals = computeTotals(session)
+              const totals = sessionTotals(session)
               return (
                 <S.SessionCard
                   key={session.id}

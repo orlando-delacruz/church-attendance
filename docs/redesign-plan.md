@@ -1,6 +1,6 @@
 # App redesign: implementation plan
 
-Status: Phase 0 done. No app screens have been changed yet.
+Status: Phases 0 and 1 done. Screens still have their old layout. The notch spacing (`viewport-fit=cover`) moved from Phase 1 to Phase 2, so it arrives with the new frame.
 Design to match: [prototype, version 2](https://claude.ai/artifact/D3RYW5cQ7nVS2UskHHhbpn).
 
 ## Rules for every phase

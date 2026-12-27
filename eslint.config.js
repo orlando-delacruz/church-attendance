@@ -32,4 +32,8 @@ export default defineConfig([
     // Playwright's fixture callback is called `use`; it is not a React hook.
     rules: { 'react-hooks/rules-of-hooks': 'off' },
   },
+  {
+    files: ['tests/ui/*.jsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

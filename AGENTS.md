@@ -39,7 +39,10 @@ Shared code, all under `src/`:
 | Sidebar, mobile top bar, nav links, logout | `components/layout/Layout.jsx`, `Layout.styled.js` |
 | Spinners (`LoadingSpinner`, `FullPageLoader`) | `components/loading/loading.jsx` |
 | "Could not load" message with Retry | `components/LoadError.jsx` |
-| Error, discard and duplicate-name popups | `lib/dialogs.js` |
+| Popups: error, success, delete, discard, duplicate name | `lib/dialogs.js` |
+| Redesign pieces (Button, TextField, SearchField, GroupChips, GroupTiles, PersonAvatar, FamilyCard, DateTile, BottomSheet, EmptyState, Skeleton, Icon) | `components/ui/` |
+| Group names, icons and colors | `lib/groups.js` |
+| Date formatting and totals | `lib/format.js` |
 | Unsaved attendance warning | `lib/useUnsavedGuard.js` |
 | "Install app" banner | `components/InstallPrompt.jsx` |
 | Colors, fonts, breakpoints | `themes/themes.js`, `themes/GlobalStyle.js`, `context/ThemeContext.jsx` |
@@ -74,7 +77,8 @@ The UI says deleting a family removes its members. Database cascades and RLS are
 - `public/sw.js`: network first for pages, cache first for hashed `/assets/`.
 - Every page except login wraps itself in `Layout`.
 - Parse stored dates as `new Date(date + 'T00:00:00')` to avoid time zone shifts.
-- Only the `gold` theme exists. Many colors are still hardcoded.
+- An app redesign is in progress (`docs/redesign-plan.md`). New screens use `components/ui/` and theme colors: `primary` is deep green, `accent` is gold (never with white text on it). The theme is still keyed `gold`. Old screens keep some hardcoded colors and Iconify icons until rebuilt.
+- `tests/ui/gallery.jsx` shows every shared piece; add new pieces there.
 - Some UI text is in Tagalog. Keep it as is.
 - Indentation and quote style differ between files. Match the file you are editing.
 

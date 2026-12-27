@@ -9,6 +9,7 @@ import { LoadingSpinner } from '../../components/loading/loading'
 
 import LoadError from '../../components/LoadError'
 
+import { formatDate } from '../../lib/format'
 import * as S from './HistoryDetail.styled'
 
 function HistoryDetailPage() {
@@ -21,12 +22,6 @@ function HistoryDetailPage() {
     queryKey: ['session-detail', sessionId],
     queryFn: () => getSessionDetail(sessionId),
   })
-
-  const formatDate = (dateStr) => {
-    return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', {
-      month: 'long', day: 'numeric', year: 'numeric'
-    })
-  }
 
   const presentRecords = useMemo(() => {
     return session?.attendance_records?.filter(r => r.present) || []

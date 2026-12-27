@@ -50,7 +50,7 @@ test.describe('with today already saved', () => {
         expect(present(db, 't')).toBe(ALL)
 
         db.fail = () => null
-        await page.click('text="Retry"')
+        await page.click('text="Try again"')
         await expect(totals(page)).toContainText(/Total:\s*6/)
     })
 

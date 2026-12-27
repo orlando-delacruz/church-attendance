@@ -79,7 +79,7 @@ test('families: no double add, and failures are shown', async ({ page, db }) => 
 
     db.fail = (method) => (method === 'DELETE' ? { status: 409, message: 'fk fail' } : null)
     await page.locator('button[title="Delete family"]').first().click()
-    await page.click('text="Yes, delete!"')
+    await page.click('text="Yes, delete"')
     await expect(popup(page)).toContainText('fk fail')
 })
 
@@ -91,13 +91,13 @@ test('history: delete shows failures and removes the date', async ({ page, db })
 
     db.fail = (method) => (method === 'DELETE' ? { message: 'nope' } : null)
     await page.locator('button[title="Delete session"]').first().click()
-    await page.click('text="Yes, delete!"')
+    await page.click('text="Yes, delete"')
     await expect(popup(page)).toContainText('nope')
     await page.click('.swal2-confirm')
 
     db.fail = () => null
     await page.locator('button[title="Delete session"]').first().click()
-    await page.click('text="Yes, delete!"')
+    await page.click('text="Yes, delete"')
     await expect(rows).toHaveCount(6)
 })
 
@@ -110,7 +110,7 @@ for (const path of ['/dashboard', '/members', '/families', '/history', '/history
         await expect(page.getByText(/No families found|Walang nahanap/)).toHaveCount(0)
         if (path === '/history/bad') return
         db.fail = () => null
-        await page.click('text="Retry"')
+        await page.click('text="Try again"')
         await expect(page.getByText('Could not load')).toHaveCount(0)
     })
 }

@@ -1,0 +1,69 @@
+// Test page showing every shared piece. It is not part of the app build.
+import { useState } from 'react'
+import ReactDOM from 'react-dom/client'
+import { AppThemeProvider } from '../../src/context/ThemeContext'
+import LoadError from '../../src/components/LoadError'
+import BottomSheet from '../../src/components/ui/BottomSheet'
+import Button from '../../src/components/ui/Button'
+import DateTile from '../../src/components/ui/DateTile'
+import EmptyState from '../../src/components/ui/EmptyState'
+import FamilyCard from '../../src/components/ui/FamilyCard'
+import GroupChips from '../../src/components/ui/GroupChips'
+import GroupTiles from '../../src/components/ui/GroupTiles'
+import PersonAvatar from '../../src/components/ui/PersonAvatar'
+import SearchField from '../../src/components/ui/SearchField'
+import Skeleton from '../../src/components/ui/Skeleton'
+import TextField from '../../src/components/ui/TextField'
+import { confirmDelete, showError } from '../../src/lib/dialogs'
+
+function Gallery() {
+    const [search, setSearch] = useState('')
+    const [group, setGroup] = useState('All')
+    const [open, setOpen] = useState(false)
+    const [result, setResult] = useState('nothing')
+
+    return (
+        <main style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 16, maxWidth: 480 }}>
+            <Button onClick={() => setOpen(true)}>Open sheet</Button>
+            <Button variant="accent" icon="clip" block>Take attendance</Button>
+            <Button variant="soft" icon="pencil">Change</Button>
+            <Button variant="danger" icon="trash">Yes, delete</Button>
+            <Button variant="dangerText" icon="trash">Delete this person</Button>
+            <p>Result: {result}</p>
+            <TextField label="Email" icon="mail" placeholder="Your email" />
+            <TextField label="Password" icon="lock" type="password" />
+            <SearchField label="Search a name" value={search} onChange={setSearch} />
+            <GroupChips value={group} onChange={setGroup} />
+            <GroupTiles totals={{ adult: 21, youth: 12, children: 9 }} />
+            <FamilyCard name="Santos" detail="1 of 2">
+                <div style={{ display: 'flex', gap: 14, padding: 12, alignItems: 'center' }}>
+                    <PersonAvatar name="Ana Santos" category="Adult" present />
+                    <PersonAvatar name="Cara Santos" category="Children" />
+                    <DateTile date="2026-12-19" />
+                </div>
+            </FamilyCard>
+            <Skeleton rows={2} />
+            <EmptyState icon="cal" title="Nothing here yet" text="Your saved Sabbaths will show here." />
+            <LoadError onRetry={() => setResult('retried')} />
+            {open && (
+                <BottomSheet title="Add a person" onClose={() => setOpen(false)}>
+                    <TextField label="Name" icon="user" />
+                    <GroupChips filter={false} value="Youth" onChange={() => {}} />
+                    <Button
+                        variant="dangerText"
+                        onClick={async () => setResult((await confirmDelete('Delete Ana?', 'Gone.')) ? 'deleted' : 'kept')}
+                    >
+                        Delete
+                    </Button>
+                    <Button onClick={() => showError(new Error('could not save'))}>Fail</Button>
+                </BottomSheet>
+            )}
+        </main>
+    )
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+    <AppThemeProvider>
+        <Gallery />
+    </AppThemeProvider>
+)

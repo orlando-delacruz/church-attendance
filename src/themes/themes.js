@@ -18,19 +18,19 @@ export const media = {
 }
 
 export const typography = {
-    fontHeading: `'Poppins', sans-serif`,
-    fontBody: `'Inter', sans-serif`,
+    fontHeading: `'Figtree', system-ui, sans-serif`,
+    fontBody: `'Figtree', system-ui, sans-serif`,
 
     size: {
-        xs: '11px',
-        sm: '13px',
-        base: '14px',
-        md: '15px',
-        lg: '16px',
-        xl: '18px',
-        '2xl': '20px',
-        '3xl': '24px',
-        '4xl': '28px',
+        xs: '13px',
+        sm: '14px',
+        base: '16px',
+        md: '17px',
+        lg: '18px',
+        xl: '20px',
+        '2xl': '22px',
+        '3xl': '26px',
+        '4xl': '30px',
     },
 
     weight: {
@@ -51,47 +51,51 @@ export const themes = {
     gold: {
         name: 'Gold',
 
-        // Brand colors
-        primary: '#F9A825',
-        primaryHover: '#B8870D',
-        primaryLight: '#F3D98B',
-        primaryBorder: '#F9A825',
-        secondary: '#0C3C26',
-        secondaryHover: '#0a2e1e',
-        secondaryLight: '#d1e8dc',
+        // Brand colors: deep green leads, gold marks "present" and the main action.
+        primary: '#004B3C',
+        primaryHover: '#00362B',
+        primaryLight: '#D3E9E0',
+        primaryBorder: '#9DB3AA',
+        secondary: '#004B3C',
+        secondaryHover: '#00362B',
+        secondaryLight: '#D3E9E0',
+        accent: '#F9A825', // never put white text on this
+        accentSoft: '#FFF3D9',
+        accentInk: '#7A4B00',
 
         // Surfaces
-        background: '#f9fafb',
+        background: '#F4F7F5',
         surface: '#ffffff',
-        surfaceHover: '#f5f5f0',
+        surfaceHover: '#EDF3F0',
 
         // Borders
-        border: '#e5e7eb',
-        borderInput: '#d1d5db',
-        borderCancel: '#ef4444',
+        border: '#DAE4DF',
+        borderInput: '#8FA39B', // 3:1 against white
+        borderCancel: '#B3261E',
 
-        // Text
-        textPrimary: '#1a1a2e',
-        textSecondary: '#6b7280',
-        textMuted: '#9ca3af',
+        // Text (all at least 4.5:1 on the page and on white)
+        textPrimary: '#10231D',
+        textSecondary: '#4F625B',
+        textMuted: '#5F716A',
         textOnPrimary: '#ffffff',
+        textOnAccent: '#10231D',
 
         // Status
-        danger: '#ef4444',
-        dangerLight: '#fee2e2',
+        danger: '#B3261E',
+        dangerLight: '#FBE9E7',
         success: '#10b981',
         successLight: '#d1fae5',
         warning: '#f59e0b',
         warningLight: '#fef3c7',
 
         // Misc
-        shadow: '0 2px 8px rgba(0,0,0,0.06)',
-        shadowMd: '0 4px 16px rgba(0,0,0,0.10)',
+        shadow: '0 2px 14px rgba(0,60,46,0.06)',
+        shadowMd: '0 8px 28px rgba(0,60,46,0.14)',
         radius: {
-            sm: '6px',
-            md: '8px',
-            lg: '12px',
-            xl: '16px',
+            sm: '8px',
+            md: '14px',
+            lg: '18px',
+            xl: '22px',
             full: '9999px',
         },
 

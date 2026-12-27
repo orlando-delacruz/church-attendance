@@ -3,13 +3,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '@iconify/react'
-import Swal from 'sweetalert2'
 import Layout from '../../components/layout'
 import { getFamilies, addFamily, editFamily, addMember, editMember, deleteMember, deleteFamily } from '../../services/membersService'
 import { LoadingSpinner } from '../../components/loading/loading'  // <-- Import loading spinner
 
 import LoadError from '../../components/LoadError'
-import { confirmDuplicateFamily } from '../../lib/dialogs'
+import { confirmDelete, confirmDuplicateFamily, showSuccess } from '../../lib/dialogs'
 
 import * as S from './MemberPage.styled'
 
@@ -46,7 +45,7 @@ function MembersPage() {
             queryClient.invalidateQueries()
             setNewFamilyName('')
             setShowAddFamily(false)
-            Swal.fire({ icon: 'success', title: 'Family Added!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
+            showSuccess('Family Added!')
         }
     })
 
@@ -55,7 +54,7 @@ function MembersPage() {
         onSuccess: () => {
             queryClient.invalidateQueries()
             setNewMemberName(''); setSelectedFamilyId(''); setShowAddMember(false)
-            Swal.fire({ icon: 'success', title: 'Member Added!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
+            showSuccess('Member Added!')
         }
     })
 
@@ -63,7 +62,7 @@ function MembersPage() {
         mutationFn: (memberId) => deleteMember(memberId),
         onSuccess: () => {
             queryClient.invalidateQueries()
-            Swal.fire({ icon: 'success', title: 'Member Deleted!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
+            showSuccess('Member Deleted!')
         }
     })
 
@@ -71,7 +70,7 @@ function MembersPage() {
         mutationFn: (familyId) => deleteFamily(familyId),
         onSuccess: () => {
             queryClient.invalidateQueries()
-            Swal.fire({ icon: 'success', title: 'Family Deleted!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
+            showSuccess('Family Deleted!')
         }
     })
 
@@ -80,7 +79,7 @@ function MembersPage() {
         onSuccess: () => {
             queryClient.invalidateQueries()
             setShowEditFamily(false); setEditingFamily(null)
-            Swal.fire({ icon: 'success', title: 'Family Updated!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
+            showSuccess('Family Updated!')
         }
     })
 
@@ -89,7 +88,7 @@ function MembersPage() {
         onSuccess: () => {
             queryClient.invalidateQueries()
             setShowEditMember(false); setEditingMember(null)
-            Swal.fire({ icon: 'success', title: 'Member Updated!', showConfirmButton: false, timer: 1500, timerProgressBar: true })
+            showSuccess('Member Updated!')
         }
     })
 
@@ -109,25 +108,13 @@ function MembersPage() {
     }
 
     const confirmDeleteMember = async (member) => {
-        const result = await Swal.fire({
-            title: 'Delete Member?',
-            text: `"${member.name}" will be permanently removed.`,
-            icon: 'warning', showCancelButton: true,
-            confirmButtonColor: '#ef4444', cancelButtonColor: '#6b7280',
-            confirmButtonText: 'Yes, delete!', cancelButtonText: 'Cancel',
-        })
-        if (result.isConfirmed) handleDeleteMember(member.id)
+        const confirmed = await confirmDelete('Delete member?', `"${member.name}" will be permanently removed.`)
+        if (confirmed) handleDeleteMember(member.id)
     }
 
     const confirmDeleteFamily = async (family) => {
-        const result = await Swal.fire({
-            title: 'Delete Family?',
-            text: `"${family.family_name}" and all its members will be permanently removed.`,
-            icon: 'warning', showCancelButton: true,
-            confirmButtonColor: '#ef4444', cancelButtonColor: '#6b7280',
-            confirmButtonText: 'Yes, delete!', cancelButtonText: 'Cancel',
-        })
-        if (result.isConfirmed) handleDeleteFamily(family.id)
+        const confirmed = await confirmDelete('Delete family?', `"${family.family_name}" and all its members will be permanently removed.`)
+        if (confirmed) handleDeleteFamily(family.id)
     }
 
     const filteredFamilies = families
