@@ -1,16 +1,57 @@
-# React + Vite
+# Sabbath School Attendance
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A web app for tracking Sabbath School attendance. It can be installed on a phone as an app (PWA).
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Login** with an email and password. There is no sign-up screen, so accounts are created in Supabase.
+- **Dashboard**: totals for the latest session (Youth, Adult, Children) and the five most recent sessions.
+- **Take attendance**: pick a date up to today, then check members one by one or a whole family at once. Saved dates can be updated.
+- **Members**: add, edit and delete members, with search and category filters.
+- **Families**: add, edit and delete families.
+- **History**: past sessions with totals, details of who was present, and session deletion.
 
-## React Compiler
+## Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+React 19, Vite, styled-components, TanStack Query, React Router, Supabase. Hosted on Vercel.
 
-## Expanding the ESLint configuration
+## Setup
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. Install Node.js 20.19+ or 22.12+.
+2. Install the dependencies:
+
+   ```sh
+   npm install
+   ```
+
+3. Create a `.env` file in the project root with your Supabase project values:
+
+   ```sh
+   VITE_SUPABASE_URL=
+   VITE_SUPABASE_ANON_KEY=
+   ```
+
+4. Start the app:
+
+   ```sh
+   npm run dev
+   ```
+
+The database needs the `families`, `members`, `attendance_sessions` and `attendance_records` tables. The repo has no setup script for them; see the data model in [AGENTS.md](AGENTS.md).
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build for production into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | Run ESLint |
+
+## Deploy
+
+Import the repo into Vercel and set the two environment variables above. `vercel.json` sends every path to `index.html` so page refreshes work.
+
+## For AI agents
+
+Read [AGENTS.md](AGENTS.md) first. It maps each screen to its files and lists known issues.
