@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import Layout from '../../components/layout'
@@ -10,6 +11,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import Skeleton from '../../components/ui/Skeleton'
 import { sessionTotals } from '../../lib/format'
 import { getAllSessions } from '../../services/historyService'
+import ExportSheet from './ExportSheet'
 import * as S from './HistoryPage.styled'
 
 const day = (date) => new Date(`${date}T00:00:00`)
@@ -50,6 +52,7 @@ const byMonth = (sessions) => {
 
 function HistoryPage() {
     const navigate = useNavigate()
+    const [exporting, setExporting] = useState(false)
     const { data: sessions = [], isLoading, isLoadingError, refetch } = useQuery({
         queryKey: ['all-sessions'],
         queryFn: getAllSessions,
@@ -72,6 +75,7 @@ function HistoryPage() {
                     />
                 ) : (
                     <>
+                        <Button variant="soft" icon="download" onClick={() => setExporting(true)}>Export PDF</Button>
                         <Chart sessions={sessions} />
                         {byMonth(sessions).map(([name, list]) => (
                             <S.Month key={name} aria-label={name}>
@@ -82,6 +86,7 @@ function HistoryPage() {
                     </>
                 )}
             </Body>
+            {exporting && <ExportSheet sessions={sessions} onClose={() => setExporting(false)} />}
         </Layout>
     )
 }

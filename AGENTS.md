@@ -42,6 +42,7 @@ Shared code, all under `src/`:
 | "Could not load" with Try again | `components/LoadError.jsx` |
 | Popups: error, success, delete, unsaved, duplicate name | `lib/dialogs.js` |
 | Unsaved attendance warning | `lib/useUnsavedGuard.js` |
+| PDF reports (loaded only on export) | `lib/pdf.js`, `HistoryPage/ExportSheet.jsx` |
 | Install offer and banner | `lib/install.js`, `components/InstallPrompt.jsx` |
 | Group names, icons, colors; dates and totals | `lib/groups.js`, `lib/format.js` |
 | Colors, fonts, popup styles | `themes/themes.js`, `themes/GlobalStyle.js` |

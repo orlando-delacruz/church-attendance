@@ -45,3 +45,30 @@ export const Month = styled.section`
         font-size: 20px;
     }
 `
+
+export const Range = styled.div`
+    display: flex;
+    gap: 10px;
+
+    label {
+        flex: 1;
+        min-width: 0;
+        font-weight: 700;
+    }
+
+    input {
+        display: block;
+        width: 100%;
+        height: 52px;
+        margin-top: 6px;
+        padding: 0 10px;
+        border: 1.5px solid ${({ theme }) => theme.borderInput};
+        border-radius: ${({ theme }) => theme.radius.md};
+        background: ${({ theme }) => theme.surface};
+        color: ${({ theme }) => theme.textPrimary};
+    }
+`
+
+export const Hint = styled.p`
+    color: ${({ theme }) => theme.textSecondary};
+`

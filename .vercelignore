@@ -1,0 +1,10 @@
+.env
+.env.*
+.claude
+docs
+supabase
+tests
+test-results
+playwright-report
+dist
+dist-e2e

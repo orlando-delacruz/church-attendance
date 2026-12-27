@@ -165,6 +165,8 @@ test('logging out with unsent work asks twice, then leaves no names behind', asy
     await page.getByRole('button', { name: 'Log out anyway' }).click()
     await page.getByRole('button', { name: 'Yes, delete' }).click()
     await expect(page).toHaveURL(/\/login$/)
+    // Logout ends with a full page load; wait for it before looking at storage.
+    await page.waitForTimeout(2000)
     const stored = await page.evaluate(() => new Promise((resolve) => {
         const open = indexedDB.open('attendance')
         open.onsuccess = () => {

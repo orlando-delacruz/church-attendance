@@ -5,6 +5,7 @@ import Layout from '../../components/layout'
 import { PageHeader } from '../../components/layout/Page'
 import { Body, Grid } from '../../components/layout/Page.styled'
 import LoadError from '../../components/LoadError'
+import Button from '../../components/ui/Button'
 import FamilyCard from '../../components/ui/FamilyCard'
 import GroupChips from '../../components/ui/GroupChips'
 import GroupTiles from '../../components/ui/GroupTiles'
@@ -12,7 +13,7 @@ import Icon from '../../components/ui/Icon'
 import PersonAvatar from '../../components/ui/PersonAvatar'
 import SearchField from '../../components/ui/SearchField'
 import Skeleton from '../../components/ui/Skeleton'
-import { confirmDelete, showSuccess } from '../../lib/dialogs'
+import { confirmDelete, showError, showSuccess } from '../../lib/dialogs'
 import { cameText, formatDate, sessionTotals } from '../../lib/format'
 import { GROUPS } from '../../lib/groups'
 import { deleteSession, getSessionDetail } from '../../services/historyService'
@@ -69,6 +70,16 @@ function HistoryDetailPage() {
     )
     const totals = session ? sessionTotals(session) : null
 
+    // Exports the names now shown, so a search or group filter applies.
+    const savePdf = async () => {
+        try {
+            const { exportDate } = await import('../../lib/pdf')
+            exportDate(session.date, totals, families)
+        } catch (error) {
+            showError(error)
+        }
+    }
+
     return (
         <Layout>
             <PageHeader
@@ -103,6 +114,7 @@ function HistoryDetailPage() {
                 ) : (
                     <>
                         <GroupTiles totals={totals} />
+                        <Button variant="soft" icon="download" onClick={savePdf}>Export PDF</Button>
                         <SearchField label="Search a name" value={search} onChange={setSearch} />
                         <GroupChips value={filter} onChange={setFilter} />
                         {families.length === 0 && <S.Note>No one found.</S.Note>}
