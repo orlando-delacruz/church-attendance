@@ -62,9 +62,15 @@ function DashboardPage() {
     return (
         <Layout>
             <S.Hero>
-                {/* Wide view box: the church sits to the right of the greeting. */}
-                <Scene viewBox="-321 -26 629 368" />
-                <div>
+                {/* The banner's shape differs a lot, so each size has its own framing
+                    that keeps the church to the right of the greeting. */}
+                <div className="art phone">
+                    <Scene viewBox="-321 -26 629 368" />
+                </div>
+                <div className="art wide">
+                    <Scene viewBox="-1268 -11 1617 333" align="xMaxYMax" />
+                </div>
+                <div className="words">
                     <p className="brand">
                         <Logo size={50} />
                         <b>Sabbath School<br />Attendance</b>

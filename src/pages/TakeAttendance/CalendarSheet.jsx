@@ -12,7 +12,15 @@ function CalendarSheet({ selected, onPick, onClose }) {
 
     return (
         <BottomSheet title="Pick a date" onClose={onClose}>
-            <Calendar>
+            <Calendar
+                // The date picker swallows Escape on a day, so close the sheet here.
+                onKeyDownCapture={(e) => {
+                    if (e.key !== 'Escape') return
+                    e.preventDefault()
+                    e.stopPropagation()
+                    onClose()
+                }}
+            >
                 <DatePicker
                     inline
                     selected={selected}

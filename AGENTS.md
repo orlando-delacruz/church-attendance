@@ -6,7 +6,7 @@ Update this file when routes, tables, query keys or the folder layout change.
 ## Project
 
 Sabbath School attendance tracker, installable as a PWA.
-React 19 + Vite, plain JavaScript (no TypeScript), styled-components, TanStack Query v5, react-router 7, Supabase (auth and database), zustand, sweetalert2, Iconify, react-datepicker, date-fns. Hosted on Vercel (`vercel.json` rewrites every path to `index.html`).
+React 19 + Vite, plain JavaScript (no TypeScript), styled-components, TanStack Query v5, react-router 7, Supabase (auth and database), zustand, sweetalert2, react-datepicker, date-fns. Hosted on Vercel (`vercel.json` rewrites every path to `index.html`).
 
 ## Commands
 
@@ -19,40 +19,35 @@ Needs `.env` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never commit
 
 ## Where things are
 
-Pages are in `src/pages/<Folder>/`. Each folder has the page, its styles and an `index.js` re-export.
-Routes and the session check are in `src/App.jsx`. Unknown paths show the dashboard.
+Pages are in `src/pages/<Folder>/`, each with an `index.js` re-export. Routes and the session check are in `src/App.jsx`. Unknown paths show Home; `/families` forwards to `/members`.
 
-| Route | Folder (page / styles) | Data from | Query keys |
+| Route | Files in the folder | Data from | Query keys |
 | --- | --- | --- | --- |
-| `/login` | `LoginPage/` (`LoginPage.jsx` / `LoginPage.styled.js`) | `stores/authStore.js` | none |
-| `/dashboard` | `DashboardPage/` (`DashboardPage.jsx` / `DashboardPage.styled.js`) | Supabase call inside the page | `recent-sessions` |
-| `/attendance/take` | `TakeAttendance/` (`TakeAttendancePage.jsx` / `TakeAttendancePage.styled.js`) | `services/attendanceService.js` | `members`, `today-session` + date |
-| `/members` | `MembersPage/` (`MembersPage.jsx` / `MemberPage.styled.js`) | `services/membersService.js` | `families` |
-| `/families` | `FamilyPage/` (`FamilyPage.jsx` / `FamilyPage.styled.js`) | `services/membersService.js` | `families` |
-| `/history` | `HistoryPage/` (`HistoryPage.jsx` / `HistoryPage.styled.js`) | `services/historyService.js` | `all-sessions` |
-| `/history/:sessionId` | `HistoryDetailPage/` (`HistoryDetailPage.jsx` / `HistoryDetail.styled.js`) | `services/historyService.js` | `session-detail` + id |
+| `/login` | `LoginPage/` | `stores/authStore.js` | none |
+| `/dashboard` | `DashboardPage/` | Supabase call inside the page | `recent-sessions` |
+| `/attendance/take` (`?date=yyyy-MM-dd`) | `TakeAttendance/`: page, `CalendarSheet`, `SavedScreen` | `services/attendanceService.js` | `members`, `today-session` + date, `all-sessions` (calendar) |
+| `/members` (People) | `MembersPage/`: page, `PersonSheet`, `FamilySheet` | `services/membersService.js` | `families` |
+| `/history` | `HistoryPage/` | `services/historyService.js` | `all-sessions` |
+| `/history/:sessionId` | `HistoryDetailPage/` | `services/historyService.js` | `session-detail` + id |
+| `/account` | `AccountPage/`: page, `HelpSheets` | `context/UserContext.js` | none |
 
 Shared code, all under `src/`:
 
 | Need | File |
 | --- | --- |
-| Sidebar, mobile top bar, nav links, logout | `components/layout/Layout.jsx`, `Layout.styled.js` |
-| Spinners (`LoadingSpinner`, `FullPageLoader`) | `components/loading/loading.jsx` |
-| "Could not load" message with Retry | `components/LoadError.jsx` |
-| Popups: error, success, delete, discard, duplicate name | `lib/dialogs.js` |
-| Redesign pieces (Button, TextField, SearchField, GroupChips, GroupTiles, PersonAvatar, FamilyCard, DateTile, BottomSheet, EmptyState, Skeleton, Icon) | `components/ui/` |
-| Group names, icons and colors | `lib/groups.js` |
-| Date formatting and totals | `lib/format.js` |
+| Bottom bar (phone) and side bar (wide) | `components/layout/Layout.jsx` |
+| Green page header, body, grid, card | `components/layout/Page.jsx`, `Page.styled.js` |
+| Buttons, fields, chips, tiles, rows, sheets, empty and loading states, icons | `components/ui/` |
+| Logo, church illustration, list of saved dates | `components/Logo.jsx`, `Scene.jsx`, `SessionList.jsx` |
+| "Could not load" with Try again | `components/LoadError.jsx` |
+| Popups: error, success, delete, unsaved, duplicate name | `lib/dialogs.js` |
 | Unsaved attendance warning | `lib/useUnsavedGuard.js` |
-| "Install app" banner | `components/InstallPrompt.jsx` |
-| Colors, fonts, breakpoints | `themes/themes.js`, `themes/GlobalStyle.js`, `context/ThemeContext.jsx` |
-| Dashboard stat card config | `data/dashboardData.js` |
-| Supabase client | `lib/supabase.js` |
-| App entry, QueryClient, service worker registration | `main.jsx` |
+| Install offer and banner | `lib/install.js`, `components/InstallPrompt.jsx` |
+| Group names, icons, colors; dates and totals | `lib/groups.js`, `lib/format.js` |
+| Colors, fonts, popup styles | `themes/themes.js`, `themes/GlobalStyle.js` |
+| App entry, QueryClient, shared error popup, service worker | `main.jsx` |
 
 PWA files: `public/sw.js`, `public/manifest.json`, `index.html`.
-
-The signed-in user is held in `App.jsx` state. `authStore.js` is only used by the login page.
 
 ## Data model
 
@@ -69,17 +64,16 @@ The UI says deleting a family removes its members. Database cascades and RLS are
 
 ## Conventions
 
-- Styles live in a sibling `*.styled.js`, imported as `import * as S from './X.styled'`. Style-only props start with `$`.
-- Server data: `useQuery` + `LoadError` when it fails; `useMutation` + `invalidateQueries({ queryKey })` + a `Swal` toast. Mutation errors are shown once for the whole app in `main.jsx`.
+- Page styles live in a sibling `*.styled.js`, imported as `import * as S from './X.styled'`. Style-only props start with `$`.
+- Build from `components/ui/` and theme colors. `primary` is deep green, `accent` is gold (never with white text on it). Add new shared pieces to `tests/ui/gallery.jsx`.
+- Server data: `useQuery` + `Skeleton` while loading + `LoadError` when it fails; `useMutation` + `invalidateQueries`. Mutation errors are shown once for the whole app in `main.jsx`.
 - Member or family changes call `invalidateQueries()` with no key, because every screen depends on them.
 - To block repeat submits, check `queryClient.isMutating()` in the handler; `isPending` updates a moment late.
-- The router is a data router (`createBrowserRouter` in `App.jsx`); the unsaved warning needs it.
+- The router is a data router; the unsaved warning needs it.
 - `public/sw.js`: network first for pages, cache first for hashed `/assets/`.
-- Every page except login wraps itself in `Layout`.
 - Parse stored dates as `new Date(date + 'T00:00:00')` to avoid time zone shifts.
-- An app redesign is in progress (`docs/redesign-plan.md`). New screens use `components/ui/` and theme colors: `primary` is deep green, `accent` is gold (never with white text on it). The theme is still keyed `gold`. Old screens keep some hardcoded colors and Iconify icons until rebuilt.
-- `tests/ui/gallery.jsx` shows every shared piece; add new pieces there.
-- Some UI text is in Tagalog. Keep it as is.
+- All app text is simple English. The database value `Children` shows as "Child" for one person.
+- `tests/e2e/quality.spec.js` checks every screen: 13 px minimum text, 44 px targets, contrast, names.
 - Indentation and quote style differ between files. Match the file you are editing.
 
 ## Known issues (not fixed)
@@ -87,8 +81,7 @@ The UI says deleting a family removes its members. Database cascades and RLS are
 Do not fix these unless asked. Remove an entry once it is fixed.
 
 1. `saveAttendance` deletes the date's records, then inserts new ones, with no transaction. A failed insert loses that date's attendance until it is saved again. Needs a database function.
-2. Nothing in the database is known to stop two devices creating two sessions for one date.
-3. Keyboard and screen reader use, color contrast and small UI details are not done. `themes/ThemeSwitcher.js` is unused.
-4. `npm audit` reports vulnerable packages.
+2. Nothing in the database is known to stop two devices creating two sessions for one date. The app uses the fullest one, so Edit on an older duplicate may open the other.
+3. `npm audit` reports vulnerable packages.
 
 Details: `docs/review/`.

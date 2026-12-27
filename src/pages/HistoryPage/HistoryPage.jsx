@@ -14,7 +14,7 @@ import * as S from './HistoryPage.styled'
 
 const day = (date) => new Date(`${date}T00:00:00`)
 const month = (date) => day(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-const short = (date) => day(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const shortMonth = (date) => day(date).toLocaleDateString('en-US', { month: 'short' })
 
 // Bars for the last seven saved dates, oldest first.
 function Chart({ sessions }) {
@@ -29,7 +29,7 @@ function Chart({ sessions }) {
                     <li key={bar.id}>
                         <strong>{bar.total}</strong>
                         <S.Bar $latest={i === bars.length - 1} style={{ height: (bar.total / most) * 96 }} />
-                        <span>{short(bar.date)}</span>
+                        <span>{shortMonth(bar.date)}<br />{day(bar.date).getDate()}</span>
                     </li>
                 ))}
             </S.Bars>

@@ -5,11 +5,11 @@ A web app for tracking Sabbath School attendance. It can be installed on a phone
 ## Features
 
 - **Login** with an email and password. There is no sign-up screen, so accounts are created in Supabase.
-- **Dashboard**: totals for the latest session (Youth, Adult, Children) and the five most recent sessions.
-- **Take attendance**: pick a date up to today, then check members one by one or a whole family at once. Saved dates can be updated.
-- **Members**: add, edit and delete members, with search and category filters.
-- **Families**: add, edit and delete families.
-- **History**: past sessions with totals, details of who was present, and session deletion.
+- **Home**: take today's attendance, see the last totals by group and earlier dates.
+- **Take attendance**: tap each name, or "All here" for a family. Pick an earlier date from the calendar to change it.
+- **People**: add, edit and delete people and families, with search and group filters.
+- **History**: a chart and list of saved dates, who was present, editing and deleting.
+- **Account**: a short guide, installing the app, and logging out.
 
 ## Stack
 

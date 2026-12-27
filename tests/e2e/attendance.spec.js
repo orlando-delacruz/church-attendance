@@ -120,6 +120,16 @@ test('changing date loads fresh data and warns about unsaved ticks', async ({ pa
     await expect(page.getByRole('dialog', { name: 'Pick a date' })).toHaveCount(0)
 })
 
+test('Escape closes the calendar, also with a day in focus', async ({ page }) => {
+    await openAttendance(page)
+    await dateButton(page).click()
+    const sheet = page.getByRole('dialog', { name: 'Pick a date' })
+    await sheet.locator('.react-datepicker__day[tabindex="0"]').focus()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await expect(dateButton(page)).toBeFocused()
+})
+
 test('the address can open a past date, and bad dates mean today', async ({ page }) => {
     await logIn(page)
     await page.goto(`/attendance/take?date=${day(-7)}`)

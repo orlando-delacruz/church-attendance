@@ -1,6 +1,11 @@
 # App redesign: implementation plan
 
-Status: Phases 0 and 1 done. Screens still have their old layout. The notch spacing (`viewport-fit=cover`) moved from Phase 1 to Phase 2, so it arrives with the new frame.
+Status: all phases are built on `redesign/app-ui`, except the release steps of Phase 8 (preview link, your phone test, merge).
+
+Differences from the plan:
+- The notch spacing moved from Phase 1 to Phase 2.
+- "You have not saved yet" and delete questions are popups that sit at the bottom on phones, not separate sheets.
+- The "Clear Check" button is gone, as in the prototype; each family has Clear.
 Design to match: [prototype, version 2](https://claude.ai/artifact/D3RYW5cQ7nVS2UskHHhbpn).
 
 ## Rules for every phase

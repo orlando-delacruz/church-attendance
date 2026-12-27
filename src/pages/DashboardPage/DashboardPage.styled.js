@@ -7,12 +7,16 @@ export const Hero = styled.header`
     background: ${({ theme }) => theme.primary};
     color: #ffffff;
 
-    > svg {
+    .art {
         position: absolute;
         inset: 0;
     }
 
-    > div {
+    .wide {
+        display: none;
+    }
+
+    .words {
         position: relative;
         padding: calc(22px + env(safe-area-inset-top)) 20px 0;
     }
@@ -35,8 +39,13 @@ export const Hero = styled.header`
         margin: 24px 32px 0;
         border-radius: 28px;
 
-        .brand {
+        .brand,
+        .phone {
             display: none;
+        }
+
+        .wide {
+            display: block;
         }
 
         h1 {
