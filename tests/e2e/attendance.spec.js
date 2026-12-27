@@ -109,8 +109,9 @@ test('changing date loads fresh data and warns about unsaved ticks', async ({ pa
     await pickDate(page, -14)
     await expect(popup(page)).toContainText('not saved yet')
     await page.click('.swal2-cancel')
-    await expect(popup(page)).toHaveCount(0)
+    await expect(page.locator('.swal2-container')).toHaveCount(0)
     await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Pick a date' })).toHaveCount(0)
     await expect(count(page)).toHaveText('5')
 
     await pickDate(page, -14)
@@ -192,7 +193,7 @@ test('two families with the same name stay separate', async ({ page, db }) => {
 
     await goTo(page, 'History')
     await page.click('.swal2-confirm')
-    await page.locator('button[title="View details"]').first().click()
+    await page.locator('main a[href="/history/s1"]').click()
     await expect(page.getByText('Zed Santos')).toBeVisible()
-    await expect(page.locator('main :text-is("Santos")')).toHaveCount(2)
+    await expect(page.getByRole('region', { name: 'Santos family' })).toHaveCount(2)
 })

@@ -1,133 +1,89 @@
-// src/pages/HistoryPage.jsx
 import { useNavigate } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Icon } from '@iconify/react'
+import { useQuery } from '@tanstack/react-query'
 import Layout from '../../components/layout'
-import { getAllSessions, deleteSession } from '../../services/historyService'
-import { LoadingSpinner } from '../../components/loading/loading'
-
+import { PageHeader } from '../../components/layout/Page'
+import { Body, Card } from '../../components/layout/Page.styled'
 import LoadError from '../../components/LoadError'
-
-import { confirmDelete, showSuccess } from '../../lib/dialogs'
-import { formatDate, sessionTotals } from '../../lib/format'
+import SessionList from '../../components/SessionList'
+import Button from '../../components/ui/Button'
+import EmptyState from '../../components/ui/EmptyState'
+import Skeleton from '../../components/ui/Skeleton'
+import { sessionTotals } from '../../lib/format'
+import { getAllSessions } from '../../services/historyService'
 import * as S from './HistoryPage.styled'
 
-function HistoryPage() {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
+const day = (date) => new Date(`${date}T00:00:00`)
+const month = (date) => day(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+const short = (date) => day(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
-  const { data: sessions = [], isLoading, isLoadingError, refetch } = useQuery({
-    queryKey: ['all-sessions'],
-    queryFn: getAllSessions,
-  })
+// Bars for the last seven saved dates, oldest first.
+function Chart({ sessions }) {
+    const bars = sessions.slice(0, 7).reverse().map((s) => ({ date: s.date, id: s.id, total: sessionTotals(s).total }))
+    const most = Math.max(...bars.map((b) => b.total), 1)
 
-  const { mutate: handleDeleteSession } = useMutation({
-    mutationFn: (sessionId) => deleteSession(sessionId),
-    onSuccess: () => {
-      for (const key of ['all-sessions', 'recent-sessions', 'today-session', 'session-detail']) {
-        queryClient.invalidateQueries({ queryKey: [key] })
-      }
-      showSuccess('Session Deleted!')
+    return (
+        <Card>
+            <S.ChartTitle>Last {bars.length === 1 ? 'saved date' : `${bars.length} saved dates`}</S.ChartTitle>
+            <S.Bars>
+                {bars.map((bar, i) => (
+                    <li key={bar.id}>
+                        <strong>{bar.total}</strong>
+                        <S.Bar $latest={i === bars.length - 1} style={{ height: (bar.total / most) * 96 }} />
+                        <span>{short(bar.date)}</span>
+                    </li>
+                ))}
+            </S.Bars>
+        </Card>
+    )
+}
+
+// sessions are newest first, so each month stays in order.
+const byMonth = (sessions) => {
+    const months = new Map()
+    for (const session of sessions) {
+        const key = month(session.date)
+        if (!months.has(key)) months.set(key, [])
+        months.get(key).push(session)
     }
-  })
+    return [...months]
+}
 
-  const confirmDeleteSession = async (session) => {
-    const confirmed = await confirmDelete('Delete attendance?', `Attendance for ${formatDate(session.date)} will be permanently removed.`)
-    if (confirmed) handleDeleteSession(session.id)
-  }
+function HistoryPage() {
+    const navigate = useNavigate()
+    const { data: sessions = [], isLoading, isLoadingError, refetch } = useQuery({
+        queryKey: ['all-sessions'],
+        queryFn: getAllSessions,
+    })
 
-  return (
-    <Layout>
-      <S.PageWrapper>
-
-        {/* Back */}
-        <S.BackButton onClick={() => navigate(-1)}>
-          <S.BackIconWrap>
-            <Icon icon="mdi:chevron-left" width={14} color="#fff" />
-          </S.BackIconWrap>
-          Back
-        </S.BackButton>
-
-        {/* Header */}
-        <S.PageHeader>
-          <S.HeaderIconWrap>
-            <Icon icon="material-symbols:history" width={40} color="#F9A825" />
-          </S.HeaderIconWrap>
-          <S.HeaderText>
-            <S.PageTitle>Attendance History</S.PageTitle>
-            <S.PageSubtitle>Details on recent attendance</S.PageSubtitle>
-          </S.HeaderText>
-        </S.PageHeader>
-
-        {/* Content */}
-        <S.ContentSection>
-          <S.SectionTitleRow>
-            <Icon icon="mdi:clock-outline" width={20} color="#F9A825" />
-            <S.SectionTitle>Recent</S.SectionTitle>
-          </S.SectionTitleRow>
-
-          {isLoading && <LoadingSpinner size={40} />}
-
-          {isLoadingError && <LoadError onRetry={refetch} />}
-
-          <S.SessionList>
-            {sessions.map((session) => {
-              const totals = sessionTotals(session)
-              return (
-                <S.SessionCard
-                  key={session.id}
-                  onClick={() => navigate(`/history/${session.id}`)}
-                >
-                  <S.SessionCardHeader>
-                    <S.SessionDate>{formatDate(session.date)}</S.SessionDate>
-                    <S.CardActions>
-                      <S.IconBtn
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          navigate(`/history/${session.id}`)
-                        }}
-                        title="View details"
-                      >
-                        <Icon icon="mdi:chevron-right" width={16} />
-                      </S.IconBtn>
-                      <S.IconBtn
-                        $danger
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          confirmDeleteSession(session)
-                        }}
-                        title="Delete session"
-                      >
-                        <Icon icon="mdi:trash-can-outline" width={16} />
-                      </S.IconBtn>
-                    </S.CardActions>
-                  </S.SessionCardHeader>
-
-                  <S.StatsDivider>
-                    <S.TotalRow>
-                      <S.TotalText>Total: {totals.total}</S.TotalText>
-                    </S.TotalRow>
-                    <S.BreakdownList>
-                      <S.BreakdownItem>
-                        <S.BreakdownText>Youth: {totals.youth}</S.BreakdownText>
-                      </S.BreakdownItem>
-                      <S.BreakdownItem>
-                        <S.BreakdownText>Adult: {totals.adult}</S.BreakdownText>
-                      </S.BreakdownItem>
-                      <S.BreakdownItem>
-                        <S.BreakdownText>Children: {totals.children}</S.BreakdownText>
-                      </S.BreakdownItem>
-                    </S.BreakdownList>
-                  </S.StatsDivider>
-                </S.SessionCard>
-              )
-            })}
-          </S.SessionList>
-        </S.ContentSection>
-
-      </S.PageWrapper>
-    </Layout>
-  )
+    return (
+        <Layout>
+            <PageHeader title="History" subtitle="See who came before" />
+            <Body>
+                {isLoadingError ? (
+                    <LoadError onRetry={refetch} />
+                ) : isLoading ? (
+                    <Skeleton rows={4} />
+                ) : sessions.length === 0 ? (
+                    <EmptyState
+                        icon="cal"
+                        title="Nothing here yet"
+                        text="Your saved dates will show here."
+                        action={<Button variant="accent" icon="clip" onClick={() => navigate('/attendance/take')}>Take attendance</Button>}
+                    />
+                ) : (
+                    <>
+                        <Chart sessions={sessions} />
+                        {byMonth(sessions).map(([name, list]) => (
+                            <S.Month key={name} aria-label={name}>
+                                <h2>{name}</h2>
+                                <SessionList sessions={list} />
+                            </S.Month>
+                        ))}
+                    </>
+                )}
+            </Body>
+        </Layout>
+    )
 }
 
 export default HistoryPage

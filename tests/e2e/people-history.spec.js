@@ -124,22 +124,51 @@ test('search finds a person or a family, and /families still works', async ({ pa
     await expect(page.getByText('Ana Santos')).toHaveCount(0)
 })
 
-test('history: delete shows failures and removes the date', async ({ page, db }) => {
+const dates = (page) => page.locator('main a[href^="/history/"]')
+
+async function openHistory(page) {
     await logIn(page)
     await goTo(page, 'History')
-    const rows = page.locator('text=/^Total:/')
-    await expect(rows).toHaveCount(7)
+    await expect(dates(page)).toHaveCount(7)
+}
+
+test('history: open a date, edit it, and delete it', async ({ page, db }) => {
+    await openHistory(page)
+    await expect(page.getByText('Last 7 saved dates')).toBeVisible()
+
+    await dates(page).first().click()
+    await expect(page.getByText('Ana Santos')).toBeVisible()
+    await expect(page.getByText('Dan Reyes')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(page).toHaveURL(/\/attendance\/take\?date=/)
+    await expect(page.getByTestId('present-count')).toHaveText('2')
+    await page.goBack()
 
     db.fail = (method) => (method === 'DELETE' ? { message: 'nope' } : null)
-    await page.locator('button[title="Delete session"]').first().click()
-    await page.click('text="Yes, delete"')
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('button', { name: 'Yes, delete' }).click()
     await expect(popup(page)).toContainText('nope')
     await page.click('.swal2-confirm')
 
     db.fail = () => null
-    await page.locator('button[title="Delete session"]').first().click()
-    await page.click('text="Yes, delete"')
-    await expect(rows).toHaveCount(6)
+    db.log = []
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('button', { name: 'Yes, delete' }).click()
+    await expect(page).toHaveURL(/\/history$/)
+    await expect(dates(page)).toHaveCount(6)
+    // The removed date is not asked for again.
+    expect(db.log.filter((l) => l.startsWith('GET') && l.includes('eq.s1'))).toEqual([])
+
+    await goTo(page, 'Home')
+    await expect(page.getByRole('region', { name: /Last/ })).toContainText('3people came')
+})
+
+test('history: says when nothing is saved yet', async ({ page, db }) => {
+    db.attendance_sessions = []
+    await logIn(page)
+    await goTo(page, 'History')
+    await expect(page.getByText('Nothing here yet')).toBeVisible()
 })
 
 for (const path of ['/dashboard', '/members', '/history', '/history/bad']) {
@@ -148,7 +177,7 @@ for (const path of ['/dashboard', '/members', '/history', '/history/bad']) {
         db.fail = (method) => (method === 'GET' ? {} : null)
         await page.goto(path)
         await expect(page.getByText('Could not load')).toBeVisible({ timeout: 20_000 })
-        await expect(page.getByText(/No families found|Walang nahanap/)).toHaveCount(0)
+        await expect(page.getByText(/No one yet|Nothing here yet|No one found/)).toHaveCount(0)
         if (path === '/history/bad') return
         db.fail = () => null
         await page.click('role=button[name="Try again"]')

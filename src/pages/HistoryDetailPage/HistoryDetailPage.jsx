@@ -1,135 +1,137 @@
-// src/pages/HistoryDetailPage.jsx
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { Icon } from '@iconify/react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import Layout from '../../components/layout'
-import { getSessionDetail } from '../../services/historyService'
-import { LoadingSpinner } from '../../components/loading/loading' 
-
+import { PageHeader } from '../../components/layout/Page'
+import { Body, Grid } from '../../components/layout/Page.styled'
 import LoadError from '../../components/LoadError'
-
-import { formatDate } from '../../lib/format'
+import FamilyCard from '../../components/ui/FamilyCard'
+import GroupChips from '../../components/ui/GroupChips'
+import GroupTiles from '../../components/ui/GroupTiles'
+import Icon from '../../components/ui/Icon'
+import PersonAvatar from '../../components/ui/PersonAvatar'
+import SearchField from '../../components/ui/SearchField'
+import Skeleton from '../../components/ui/Skeleton'
+import { confirmDelete, showSuccess } from '../../lib/dialogs'
+import { cameText, formatDate, sessionTotals } from '../../lib/format'
+import { GROUPS } from '../../lib/groups'
+import { deleteSession, getSessionDetail } from '../../services/historyService'
 import * as S from './HistoryDetail.styled'
 
+// Grouped by ID: two families can share a name.
+const byFamily = (people) => {
+    const families = new Map()
+    for (const person of people) {
+        const id = person.family_id ?? 'others'
+        if (!families.has(id)) {
+            families.set(id, { id, name: person.families?.family_name || 'Others', people: [] })
+        }
+        families.get(id).people.push(person)
+    }
+    return [...families.values()]
+}
+
 function HistoryDetailPage() {
-  const navigate = useNavigate()
-  const { sessionId } = useParams()
-  const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState('All')
+    const navigate = useNavigate()
+    const queryClient = useQueryClient()
+    const { sessionId } = useParams()
+    const [search, setSearch] = useState('')
+    const [filter, setFilter] = useState('All')
 
-  const { data: session, isLoading, isLoadingError, refetch } = useQuery({
-    queryKey: ['session-detail', sessionId],
-    queryFn: () => getSessionDetail(sessionId),
-  })
-
-  const presentRecords = useMemo(() => {
-    return session?.attendance_records?.filter(r => r.present) || []
-  }, [session])
-
-  const groupedMembers = useMemo(() => {
-    const filtered = presentRecords.filter((r) => {
-      const matchSearch = r.members?.name.toLowerCase().includes(search.toLowerCase())
-      const matchFilter = filter === 'All' || r.members?.category === filter
-      return matchSearch && matchFilter
+    const { data: session, isLoading, isLoadingError, refetch } = useQuery({
+        queryKey: ['session-detail', sessionId],
+        queryFn: () => getSessionDetail(sessionId),
+        // Not kept after leaving, so a deleted date is never asked for again.
+        gcTime: 0,
     })
 
-    // Grouped by ID: two families can share a name.
-    const groups = new Map()
-    for (const { members } of filtered) {
-      const id = members?.family_id ?? 'others'
-      if (!groups.has(id)) {
-        groups.set(id, { id, name: members?.families?.family_name || 'Others', members: [] })
-      }
-      groups.get(id).members.push(members)
+    const { mutate: remove, isPending } = useMutation({
+        mutationFn: () => deleteSession(sessionId),
+        onSuccess: () => {
+            // Leave first: this page's date no longer exists.
+            navigate('/history')
+            for (const key of ['all-sessions', 'recent-sessions', 'today-session']) {
+                queryClient.invalidateQueries({ queryKey: [key] })
+            }
+            showSuccess('Attendance Deleted!')
+        },
+    })
+
+    const askDelete = async () => {
+        const text = 'The attendance for this day will be gone. You cannot undo this.'
+        if ((await confirmDelete(`Delete ${formatDate(session.date)}?`, text)) && !queryClient.isMutating()) remove()
     }
-    return [...groups.values()]
-  }, [presentRecords, search, filter])
 
-  return (
-    <Layout>
-      <S.PageWrapper>
+    const present = (session?.attendance_records || []).filter((r) => r.present && r.members).map((r) => r.members)
+    const query = search.trim().toLowerCase()
+    const families = byFamily(
+        present.filter((m) => m.name.toLowerCase().includes(query) && (filter === 'All' || m.category === filter))
+    )
+    const totals = session ? sessionTotals(session) : null
 
-        {/* Back */}
-        <S.BackButton onClick={() => navigate('/history')}>
-          <S.BackIconWrap>
-            <Icon icon="mdi:chevron-left" width={14} color="#fff" />
-          </S.BackIconWrap>
-          Back
-        </S.BackButton>
-
-        {/* Header */}
-        <S.PageHeader>
-          <Icon icon="mdi:clipboard-text-clock" width={40} color="#F9A825" />
-          <S.HeaderText>
-            <S.PageTitle>History Detail</S.PageTitle>
-            {session && <S.PageDate>{formatDate(session.date)}</S.PageDate>}
-          </S.HeaderText>
-        </S.PageHeader>
-
-        {/* Search */}
-        <S.SearchRow>
-          <S.SearchWrap>
-            <S.SearchInput
-              placeholder="Search member..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+    return (
+        <Layout>
+            <PageHeader
+                title={session ? formatDate(session.date) : 'One date'}
+                subtitle={totals ? `${totals.total} ${cameText(totals.total)}` : undefined}
+                top={
+                    <S.Actions>
+                        <S.Back type="button" onClick={() => navigate('/history')}>
+                            <Icon name="back" size={22} />
+                            Back
+                        </S.Back>
+                        {session && (
+                            <>
+                                <S.Action type="button" onClick={() => navigate(`/attendance/take?date=${session.date}`)}>
+                                    <Icon name="pencil" size={21} />
+                                    Edit
+                                </S.Action>
+                                <S.Action type="button" $danger onClick={askDelete} disabled={isPending}>
+                                    <Icon name="trash" size={21} />
+                                    Delete
+                                </S.Action>
+                            </>
+                        )}
+                    </S.Actions>
+                }
             />
-            <S.SearchIconBtn>
-              <Icon icon="mdi:magnify" width={20} color="#fff" />
-            </S.SearchIconBtn>
-          </S.SearchWrap>
-        </S.SearchRow>
-
-        {/* Filters */}
-        <S.FilterRow>
-          {['All', 'Youth', 'Adult', 'Children'].map((f) => (
-            <S.FilterButton key={f} $active={filter === f} onClick={() => setFilter(f)}>
-              {f}
-            </S.FilterButton>
-          ))}
-        </S.FilterRow>
-
-        {/* Members Section */}
-        <S.MembersSection>
-          <S.SectionTitleRow>
-            <Icon icon="mdi:account-multiple" width={20} color="#F9A825" />
-            <S.SectionTitle>Members</S.SectionTitle>
-          </S.SectionTitleRow>
-
-          {isLoading && <LoadingSpinner size={40} />}
-
-          {isLoadingError && <LoadError onRetry={refetch} />}
-
-          <S.MemberList>
-            {groupedMembers.map(({ id, name, members }) => (
-              <S.FamilyCard key={id}>
-                <S.FamilyName>{name}</S.FamilyName>
-                <S.MemberDivider>
-                  {members.map((member) => (
-                    <S.MemberItem key={member.id}>
-                      <S.MemberInfo>
-                        <S.MemberName>{member.name}</S.MemberName>
-                        <S.MemberCategory>({member.category})</S.MemberCategory>
-                      </S.MemberInfo>
-                      <S.PresentBadge>
-                        <Icon icon="mdi:minus" width={13} />
-                      </S.PresentBadge>
-                    </S.MemberItem>
-                  ))}
-                </S.MemberDivider>
-              </S.FamilyCard>
-            ))}
-
-            {!isLoading && !isLoadingError && groupedMembers.length === 0 && (
-              <S.EmptyText>Walang nahanap na members.</S.EmptyText>
-            )}
-          </S.MemberList>
-        </S.MembersSection>
-
-      </S.PageWrapper>
-    </Layout>
-  )
+            <Body>
+                {isLoadingError ? (
+                    <LoadError onRetry={refetch} />
+                ) : isLoading ? (
+                    <Skeleton rows={4} />
+                ) : (
+                    <>
+                        <GroupTiles totals={totals} />
+                        <SearchField label="Search a name" value={search} onChange={setSearch} />
+                        <GroupChips value={filter} onChange={setFilter} />
+                        {families.length === 0 && <S.Note>No one found.</S.Note>}
+                        <Grid>
+                            {families.map((family) => (
+                                <FamilyCard key={family.id} name={family.name}>
+                                    {family.people.map((person) => {
+                                        const group = GROUPS[person.category] || GROUPS.Adult
+                                        return (
+                                            <S.Person key={person.id} $color={group.color}>
+                                                <PersonAvatar name={person.name} category={person.category} />
+                                                <span>
+                                                    <b>{person.name}</b>
+                                                    <small>
+                                                        <Icon name={group.icon} size={16} />
+                                                        {group.one}
+                                                    </small>
+                                                </span>
+                                            </S.Person>
+                                        )
+                                    })}
+                                </FamilyCard>
+                            ))}
+                        </Grid>
+                    </>
+                )}
+            </Body>
+        </Layout>
+    )
 }
 
 export default HistoryDetailPage
