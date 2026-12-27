@@ -1,135 +1,129 @@
-// src/pages/DashboardPage/DashboardPage.jsx
-import { useNavigate } from "react-router-dom";
-import { Icon } from "@iconify/react";
-import Layout from "../../components/layout";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "../../lib/supabase";
-import { formatDate, sessionTotals } from "../../lib/format";
-import * as S from "./DashboardPage.styled";
-import STAT_CARDS from "../../data/dashboardData";
-import { LoadingSpinner } from "../../components/loading/loading";
-import LoadError from "../../components/LoadError";
+import { Link, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { format } from 'date-fns'
+import Layout from '../../components/layout'
+import LoadError from '../../components/LoadError'
+import Logo from '../../components/Logo'
+import Scene from '../../components/Scene'
+import SessionList from '../../components/SessionList'
+import Button from '../../components/ui/Button'
+import GroupTiles from '../../components/ui/GroupTiles'
+import Icon from '../../components/ui/Icon'
+import { IconTile } from '../../components/ui/ListRow'
+import Skeleton from '../../components/ui/Skeleton'
+import { cameText, formatDate, sessionTotals } from '../../lib/format'
+import { supabase } from '../../lib/supabase'
+import * as S from './DashboardPage.styled'
 
-/* ─── Stat card config ───────────────────────────────────── */
+const getRecentSessions = async () => {
+    const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select(`*, attendance_records (present, members (category))`)
+        .order('date', { ascending: false })
+        .limit(5)
 
-function DashboardPage() {
-  const navigate = useNavigate();
-
-  const { data: recentSessions, isLoading, isLoadingError, refetch } = useQuery({
-    queryKey: ["recent-sessions"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("attendance_sessions")
-        .select(
-          `
-          *,
-          attendance_records (
-            present,
-            members (category)
-          )
-        `,
-        )
-        .order("date", { ascending: false })
-        .limit(5);
-
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const latestSession = recentSessions?.[0];
-  const latestTotals = latestSession ? sessionTotals(latestSession) : null;
-
-  return (
-    <Layout>
-      {/* ── Page Title ── */}
-      <S.PageTitle>
-        <Icon icon="octicon:log-16" width={24} height={24} color="#F9A825" />
-        Sabbath School Attendance
-      </S.PageTitle>
-
-      {isLoadingError && <LoadError onRetry={refetch} />}
-
-      {/* ── Today's Summary ── */}
-      <S.SummarySection>
-        <S.SectionHeading>
-          <Icon icon="si:book-line" width={20} height={20} color="#F9A825" />
-          <S.SectionHeadingText>Latest Attendance Summary</S.SectionHeadingText>
-          {latestSession && (
-            <S.LatestDateText>
-              Date: {formatDate(latestSession.date)}
-            </S.LatestDateText>
-          )}
-        </S.SectionHeading>
-
-        <S.StatCardsWrapper>
-          {STAT_CARDS.map(({ key, label, icon, iconColor, gradient }) => (
-            <S.StatCard key={key} $gradient={gradient}>
-              <Icon icon={icon} width={18} height={18} color={iconColor} />
-              <S.StatLabel>{label}</S.StatLabel>
-              <S.StatNumber>{latestTotals?.[key] ?? "—"}</S.StatNumber>
-            </S.StatCard>
-          ))}
-        </S.StatCardsWrapper>
-
-        <S.TakeAttendanceButton onClick={() => navigate("/attendance/take")}>
-          Take Attendance
-        </S.TakeAttendanceButton>
-      </S.SummarySection>
-
-      {/* ── Recent Attendance ── */}
-      <S.RecentSection>
-        <S.SectionHeading>
-          <Icon
-            icon="solar:calendar-broken"
-            width={20}
-            height={20}
-            color="#F9A825"
-          />
-          <S.SectionHeadingText>Recent Attendance</S.SectionHeadingText>
-        </S.SectionHeading>
-
-        <S.Table>
-          {/* Header row */}
-          <S.TableRow>
-            <S.TableCell $header>Date</S.TableCell>
-            <S.TableCell $header>Total</S.TableCell>
-          </S.TableRow>
-
-          {/* Data rows */}
-          {isLoading && (
-            <S.TableRow>
-              <S.TableCell style={{ flex: 2, borderLeft: "none" }}>
-                <LoadingSpinner size={30} />
-              </S.TableCell>
-            </S.TableRow>
-          )}
-
-          {recentSessions?.map((session, idx) => {
-            const totals = sessionTotals(session);
-            const striped = idx % 2 !== 0;
-            return (
-              <S.TableRow
-                key={session.id}
-                $striped={striped}
-                onClick={() => navigate(`/history/${session.id}`)}
-                style={{ cursor: "pointer" }}
-              >
-                <S.TableCell $striped={striped}>
-                  {formatDate(session.date)}
-                </S.TableCell>
-                <S.TableCell $striped={striped}>{totals.total}</S.TableCell>
-              </S.TableRow>
-            );
-          })}
-        </S.Table>
-
-        <S.ViewAllButton onClick={() => navigate("/history")}>
-          View All History
-        </S.ViewAllButton>
-      </S.RecentSection>
-    </Layout>
-  );
+    if (error) throw error
+    return data
 }
 
-export default DashboardPage;
+function Summary({ title, session }) {
+    const totals = sessionTotals(session)
+    return (
+        <S.Summary aria-label={title}>
+            <header>
+                <div>
+                    <h2>{title}</h2>
+                    <p>{formatDate(session.date)}</p>
+                </div>
+                <p className="total">
+                    <strong>{totals.total}</strong>
+                    {cameText(totals.total)}
+                </p>
+            </header>
+            <GroupTiles totals={totals} />
+        </S.Summary>
+    )
+}
+
+function DashboardPage() {
+    const navigate = useNavigate()
+    const { data: sessions, isLoading, isLoadingError, refetch } = useQuery({
+        queryKey: ['recent-sessions'],
+        queryFn: getRecentSessions,
+    })
+
+    const now = new Date()
+    const today = format(now, 'yyyy-MM-dd')
+    // A session without records is a save that did not finish.
+    const todayDone = sessions?.find((s) => s.date === today && s.attendance_records.length > 0)
+    const earlier = sessions?.filter((s) => s.date < today) ?? []
+    const [last, ...past] = earlier
+
+    return (
+        <Layout>
+            <S.Hero>
+                {/* Wide view box: the church sits to the right of the greeting. */}
+                <Scene viewBox="-321 -26 629 368" />
+                <div>
+                    <p className="brand">
+                        <Logo size={50} />
+                        <b>Sabbath School<br />Attendance</b>
+                    </p>
+                    <h1>{now.getDay() === 6 ? 'Happy Sabbath!' : 'Welcome!'}</h1>
+                    <p>{format(now, 'EEEE, MMMM d')}</p>
+                </div>
+            </S.Hero>
+
+            <S.Content>
+                {isLoadingError ? (
+                    <LoadError onRetry={refetch} />
+                ) : isLoading ? (
+                    <Skeleton rows={4} />
+                ) : (
+                    <>
+                        <S.Column>
+                            <S.Today aria-label="Today">
+                                <header>
+                                    <IconTile name={todayDone ? 'check' : 'clip'} tone={todayDone ? 'green' : 'gold'} size={30} />
+                                    <div>
+                                        <h2>{todayDone ? 'Today is done' : 'Who is here today?'}</h2>
+                                        <p>{todayDone ? 'Saved. You can still change it.' : 'Tap each name, then save.'}</p>
+                                    </div>
+                                </header>
+                                <Button
+                                    variant={todayDone ? 'soft' : 'accent'}
+                                    icon={todayDone ? 'pencil' : 'clip'}
+                                    block
+                                    onClick={() => navigate('/attendance/take')}
+                                >
+                                    {todayDone ? 'Change attendance' : 'Take attendance'}
+                                </Button>
+                            </S.Today>
+                            {todayDone && <Summary title="Today" session={todayDone} />}
+                            {!todayDone && last && (
+                                <Summary
+                                    title={new Date(`${last.date}T00:00:00`).getDay() === 6 ? 'Last Sabbath' : 'Last time'}
+                                    session={last}
+                                />
+                            )}
+                        </S.Column>
+
+                        {(todayDone ? earlier : past).length > 0 && (
+                            <S.Column>
+                                <S.Heading>
+                                    <h2>Earlier</h2>
+                                    <Link to="/history">
+                                        See all <Icon name="right" size={18} />
+                                    </Link>
+                                </S.Heading>
+                                <SessionList sessions={todayDone ? earlier : past} />
+                            </S.Column>
+                        )}
+                    </>
+                )}
+            </S.Content>
+        </Layout>
+    )
+}
+
+export default DashboardPage

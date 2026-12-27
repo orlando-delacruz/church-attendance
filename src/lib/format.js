@@ -22,3 +22,5 @@ export const dateFromParam = (value) => {
     const real = date.getDate() === Number(value.slice(8))
     return real && date <= new Date() ? date : null
 }
+
+export const cameText = (n) => (n === 1 ? 'person came' : 'people came')

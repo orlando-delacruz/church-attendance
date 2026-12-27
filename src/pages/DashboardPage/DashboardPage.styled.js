@@ -1,210 +1,157 @@
-// src/pages/DashboardPage/DashboardPage.styled.js
-import styled, { keyframes } from "styled-components";
+import styled from 'styled-components'
 
-/* ─── Animations ─────────────────────────────────────────── */
-const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-`;
+export const Hero = styled.header`
+    position: relative;
+    height: 232px;
+    overflow: hidden;
+    background: ${({ theme }) => theme.primary};
+    color: #ffffff;
 
-/* ─── Page Title ─────────────────────────────────────────── */
-export const PageTitle = styled.h2`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  align-self: stretch;
-  padding: 25px 0;
-  font-family: ${({ theme }) => theme.typography.fontHeading};
-  font-size: ${({ theme }) => theme.typography.size["2xl"]};
-  font-weight: ${({ theme }) => theme.typography.weight.semibold};
-  line-height: 30px;
-  color: ${({ theme }) => theme.secondary};
-  margin: 0;
-  animation: ${fadeUp} 0.35s ease both;
-`;
+    > svg {
+        position: absolute;
+        inset: 0;
+    }
 
-/* ─── Summary Section ────────────────────────────────────── */
-export const SummarySection = styled.div`
-  align-self: stretch;
-  padding: 25px 0;
-  background: #f8f9fa;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  animation: ${fadeUp} 0.4s ease both;
-`;
-export const LatestDateText = styled.p`
-  text-align: start;
-  font-family: ${({ theme }) => theme.typography.fontBody};
-  font-size: ${({ theme }) => theme.typography.size.sm};
-  color: ${({ theme }) => theme.textSecondary};
-`;
-export const SectionHeading = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-`;
+    > div {
+        position: relative;
+        padding: calc(22px + env(safe-area-inset-top)) 20px 0;
+    }
 
-export const SectionHeadingText = styled.span`
-  font-family: ${({ theme }) => theme.typography.fontHeading};
-  font-size: ${({ theme }) => theme.typography.size.lg};
-  font-weight: ${({ theme }) => theme.typography.weight.medium};
-  line-height: 24px;
-  color: ${({ theme }) => theme.secondary};
-`;
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        line-height: 1.15;
+    }
 
-/* ─── Stat Cards Grid ────────────────────────────────────── */
-export const StatCardsWrapper = styled.div`
-  align-self: stretch;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+    h1 {
+        margin-top: 20px;
+        color: inherit;
+        font-size: 31px;
+    }
 
-  ${({ theme }) =>
-    theme.media.sm
-      .replace("@media", "@media")
-      .replace("max-width: 480px", "min-width: 480px")} {
-    grid-template-columns: repeat(4, 1fr);
-  }
+    @media (min-width: 768px) {
+        height: 200px;
+        margin: 24px 32px 0;
+        border-radius: 28px;
 
-  @media (min-width: 480px) {
-    grid-template-columns: repeat(4, 1fr);
-  }
-`;
+        .brand {
+            display: none;
+        }
 
-export const StatCard = styled.div`
-  padding: 16px;
-  background: ${({ $gradient }) => $gradient};
-  box-shadow: 1px 1px 4px rgba(0, 0, 0, 0.2);
-  border-radius: ${({ theme }) => theme.radius.lg};
-  outline: 1px rgba(0, 0, 0, 0.1) solid;
-  outline-offset: -1px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-`;
+        h1 {
+            margin-top: 34px;
+            font-size: 40px;
+        }
+    }
+`
 
-export const StatLabel = styled.span`
-  font-family: ${({ theme }) => theme.typography.fontBody};
-  font-size: ${({ theme }) => theme.typography.size.xs};
-  font-weight: ${({ theme }) => theme.typography.weight.regular};
-  line-height: 18px;
-  color: ${({ theme }) => theme.textSecondary};
-  text-align: center;
-`;
+export const Content = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+    max-width: 1100px;
+    margin-top: -30px;
+    padding: 0 16px 16px;
 
-export const StatNumber = styled.span`
-  font-family: ${({ theme }) => theme.typography.fontBody};
-  font-size: ${({ theme }) => theme.typography.size["3xl"]};
-  font-weight: ${({ theme }) => theme.typography.weight.semibold};
-  line-height: 36px;
-  color: ${({ theme }) => theme.textPrimary};
-  text-align: center;
-`;
+    > * {
+        flex: 1 1 340px;
+        min-width: 0;
+    }
 
-/* ─── Take Attendance Button ─────────────────────────────── */
-export const TakeAttendanceButton = styled.button`
-  padding: 10px 20px;
-  background: ${({ theme }) => theme.primary};
-  border: 1px solid ${({ theme }) => theme.primaryBorder};
-  border-radius: ${({ theme }) => theme.radius.full};
-  font-family: ${({ theme }) => theme.typography.fontHeading};
-  font-size: ${({ theme }) => theme.typography.size.base};
-  font-weight: ${({ theme }) => theme.typography.weight.medium};
-  line-height: 21px;
-  color: ${({ theme }) => theme.textOnPrimary};
-  cursor: pointer;
-  align-self: center;
-  transition:
-    background 0.18s ease,
-    border-color 0.18s ease;
+    @media (min-width: 768px) {
+        margin-top: 0;
+        padding: 20px 32px 32px;
+    }
+`
 
-  &:hover {
-    background: ${({ theme }) => theme.primaryHover};
-    border-color: ${({ theme }) => theme.primaryHover};
-  }
-`;
+export const Column = styled.div`
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+`
 
-/* ─── Recent Attendance Section ──────────────────────────── */
-export const RecentSection = styled.div`
-  align-self: stretch;
-  padding: 25px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  animation: ${fadeUp} 0.45s ease both;
-`;
+const card = `
+    border-radius: 22px;
+    background: #ffffff;
+`
 
-/* ─── Table ──────────────────────────────────────────────── */
-export const Table = styled.div`
-  align-self: stretch;
-  background: ${({ theme }) => theme.surface};
-  border-radius: ${({ theme }) => theme.radius.sm};
-  outline: 1px #5b5b5b solid;
-  outline-offset: -1px;
-  overflow: hidden;
-  overflow-x: auto;
-`;
+export const Today = styled.section`
+    ${card}
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px;
+    box-shadow: ${({ theme }) => theme.shadowMd};
 
-export const TableRow = styled.div`
-  display: flex;
-  background: ${({ $striped, theme }) =>
-    $striped ? theme.border : "transparent"};
-  cursor: ${({ $clickable }) => ($clickable ? "pointer" : "default")};
+    header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
 
-  &:hover {
-    background: ${({ $clickable, theme }) =>
-      $clickable ? theme.surfaceHover : undefined};
-  }
-`;
+    h2 {
+        font-size: 22px;
+    }
 
-export const TableCell = styled.div`
-  flex: 1 1 0;
-  padding: 10px 12px;
-  border-left: 1px solid #5b5b5b;
-  border-top: 1px solid #5b5b5b;
-  font-family: ${({ theme }) => theme.typography.fontBody};
-  font-size: ${({ $header, theme }) =>
-    $header ? theme.typography.size.lg : theme.typography.size.base};
-  font-weight: ${({ theme }) => theme.typography.weight.regular};
-  line-height: ${({ $header }) => ($header ? "24px" : "21px")};
-  color: ${({ theme }) => theme.textPrimary};
-  text-align: center;
-  background: ${({ $header, theme }) =>
-    $header ? theme.border : "transparent"};
+    p {
+        color: ${({ theme }) => theme.textSecondary};
+    }
+`
 
-  &:first-child {
-    border-left: none;
-  }
-`;
+export const Summary = styled.section`
+    ${card}
+    padding: 16px;
+    box-shadow: ${({ theme }) => theme.shadow};
 
-/* ─── View All History Button ────────────────────────────── */
-export const ViewAllButton = styled.button`
-  padding: 10px 20px;
-  background: ${({ theme }) => theme.secondary};
-  border: none;
-  border-radius: ${({ theme }) => theme.radius.full};
-  font-family: ${({ theme }) => theme.typography.fontHeading};
-  font-size: ${({ theme }) => theme.typography.size.base};
-  font-weight: ${({ theme }) => theme.typography.weight.medium};
-  line-height: 21px;
-  color: ${({ theme }) => theme.textOnPrimary};
-  cursor: pointer;
-  align-self: center;
-  transition: background 0.18s ease;
+    header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
 
-  &:hover {
-    background: ${({ theme }) => theme.secondaryHover};
-  }
-`;
+    header > div {
+        flex: 1;
+    }
 
-/* ─── Loading / Empty ────────────────────────────────────── */
-export const LoadingText = styled.p`
-  font-family: ${({ theme }) => theme.typography.fontBody};
-  font-size: ${({ theme }) => theme.typography.size.base};
-  color: ${({ theme }) => theme.textSecondary};
-  text-align: center;
-  padding: 20px;
-`;
+    h2 {
+        font-size: 20px;
+    }
+
+    p {
+        color: ${({ theme }) => theme.textSecondary};
+        font-size: 15px;
+    }
+
+    .total {
+        text-align: right;
+        line-height: 1.1;
+    }
+
+    .total strong {
+        display: block;
+        color: ${({ theme }) => theme.primary};
+        font-size: 38px;
+        line-height: 1;
+    }
+`
+
+export const Heading = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    h2 {
+        font-size: 20px;
+    }
+
+    a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 700;
+    }
+`
