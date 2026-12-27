@@ -18,14 +18,15 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 // Same as Vercel here: a missing file is answered with index.html.
 async function serve(site) {
-    const server = http.createServer((req, res) => {
+    const server = http.createServer(async (req, res) => {
+        if (site.delay) await new Promise((r) => setTimeout(r, site.delay))
         let file = path.join(site.root, decodeURIComponent(req.url.split('?')[0]))
         if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site.root, 'index.html')
         res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'text/plain', 'cache-control': 'no-store' })
         fs.createReadStream(file).pipe(res)
     })
     await new Promise((r) => server.listen(0, '127.0.0.1', r))
-    return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() }
+    return { url: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close() } }
 }
 
 // A copy of the build whose main script has a new name, like a later release.
@@ -36,7 +37,9 @@ function release(dir, name, worker) {
     const script = html.match(/index-[^"]+\.js/)[0]
     fs.renameSync(path.join(dir, 'assets', script), path.join(dir, 'assets', name))
     fs.writeFileSync(index, html.replace(script, name))
-    if (worker) fs.writeFileSync(path.join(dir, 'sw.js'), worker)
+    const sw = path.join(dir, 'sw.js')
+    // The worker lists the release's files and has its own version.
+    fs.writeFileSync(sw, worker ?? fs.readFileSync(sw, 'utf8').replace(script, name).replace(/"version":"\w+"/, `"version":"${name}"`))
     return dir
 }
 
@@ -72,4 +75,34 @@ test('a phone stuck on the old worker recovers', async ({ page, context }, testI
 
 test('a new release is picked up and still opens offline', async ({ page, context }, testInfo) => {
     await upgrade({ page, context }, testInfo)
+})
+
+test('after one visit the whole app opens with no internet', async ({ page, context }) => {
+    const server = await serve({ root: BUILD })
+    await page.goto(server.url)
+    await page.waitForURL('**/login')
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    server.close()
+    await context.setOffline(true)
+
+    for (const path of ['/login', '/history', '/']) {
+        await page.goto(server.url + path)
+        await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible()
+    }
+    // The font comes from the app itself.
+    expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px Figtree')))).toBe(true)
+})
+
+test('a slow connection opens the stored app instead of waiting', async ({ page }) => {
+    const site = { root: BUILD, delay: 0 }
+    const server = await serve(site)
+    await page.goto(server.url)
+    await page.waitForURL('**/login')
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    site.delay = 20_000
+    const started = Date.now()
+    await page.goto(server.url + '/login')
+    await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible()
+    expect(Date.now() - started).toBeLessThan(12_000)
+    server.close()
 })

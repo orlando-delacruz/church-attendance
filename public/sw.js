@@ -1,9 +1,23 @@
-const CACHE_NAME = 'att-tracker-v2'
+// The build puts the list of this release's files above this line (see vite.config.js).
+const RELEASE = self.__RELEASE || { version: 'dev', files: [] }
+const CACHE_NAME = `att-tracker-${RELEASE.version}`
+const SLOW_NETWORK_MS = 3000
+
+// Store the whole release at once, so the app can open with no internet.
+// If any file fails, the install fails and the previous version stays in charge.
+const storeRelease = async () => {
+    const cache = await caches.open(CACHE_NAME)
+    await Promise.all(['/', ...RELEASE.files].map(async (url) => {
+        const response = await fetch(url, { cache: 'no-cache' })
+        // A missing file is answered with index.html (vercel.json).
+        const page = response.headers.get('content-type')?.includes('text/html')
+        if (!response.ok || (url !== '/' && page)) throw new Error(`Could not store ${url}`)
+        await cache.put(url, response)
+    }))
+}
 
 self.addEventListener('install', (e) => {
-    e.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.add('/'))
-    )
+    e.waitUntil(storeRelease())
     self.skipWaiting()
 })
 
@@ -16,36 +30,23 @@ self.addEventListener('activate', (e) => {
     self.clients.claim()
 })
 
-const save = async (key, response) => {
-    const cache = await caches.open(CACHE_NAME)
-    await cache.put(key, response)
+const stored = async (key) =>
+    (await (await caches.open(CACHE_NAME)).match(key)) || caches.match(key)
+
+// Fresh copy when the internet is good; the stored one when it is missing or too slow.
+const networkFirst = async (request, key) => {
+    const cached = await stored(key)
+    const network = fetch(request)
+    if (!cached) return network
+    const slow = new Promise((resolve) => setTimeout(() => resolve(cached), SLOW_NETWORK_MS))
+    return Promise.race([
+        network.then((response) => (response.ok ? response : cached), () => cached),
+        slow,
+    ])
 }
 
-// Fresh copy when online, cached copy when offline.
-const networkFirst = async (e, key) => {
-    try {
-        const response = await fetch(e.request)
-        if (response.ok) e.waitUntil(save(key, response.clone()))
-        return response
-    } catch (error) {
-        const cached = await caches.match(key)
-        if (cached) return cached
-        throw error
-    }
-}
-
-// Built files have a content hash in the name, so a cached copy never goes stale.
-// shortcut: old builds stay cached until CACHE_NAME changes, prune if storage grows.
-const cacheFirst = async (e) => {
-    const cached = await caches.match(e.request)
-    if (cached) return cached
-    const response = await fetch(e.request)
-    // A missing file is answered with index.html (vercel.json); never cache that as an asset.
-    if (response.ok && !response.headers.get('content-type')?.includes('text/html')) {
-        e.waitUntil(save(e.request, response.clone()))
-    }
-    return response
-}
+// Built files have a content hash in the name, so a stored copy never goes stale.
+const cacheFirst = async (request) => (await stored(request)) || fetch(request)
 
 self.addEventListener('fetch', (e) => {
     const { request } = e
@@ -53,8 +54,8 @@ self.addEventListener('fetch', (e) => {
     if (request.method !== 'GET' || url.origin !== self.location.origin) return
 
     if (url.pathname.startsWith('/assets/')) {
-        e.respondWith(cacheFirst(e))
+        e.respondWith(cacheFirst(request))
     } else {
-        e.respondWith(networkFirst(e, request.mode === 'navigate' ? '/' : request))
+        e.respondWith(networkFirst(request, request.mode === 'navigate' ? '/' : request))
     }
 })

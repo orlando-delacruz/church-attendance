@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { createBrowserRouter, RouterProvider, Routes, Route, Navigate } from 'react-router-dom'
 import { supabase } from './lib/supabase'
+import { rememberedUser, rememberUser } from './lib/session'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import TakeAttendancePage from './pages/TakeAttendance'
@@ -74,18 +75,27 @@ function AppRoutes() {
 const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }])
 
 function App() {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+  // Open at once as the person last logged in here; the server is checked in the background.
+  const [user, setUser] = useState(rememberedUser)
+  const [loading, setLoading] = useState(() => !rememberedUser())
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
+    const signedIn = (next) => {
+      rememberUser(next)
+      setUser(next)
+    }
+
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      // An error here means the login could not be renewed yet (no internet), not a logout.
+      if (session) signedIn(session.user)
+      else if (!error) signedIn(null)
       setLoading(false)
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ?? null)
+      (event, session) => {
+        if (session) signedIn(session.user)
+        else if (event === 'SIGNED_OUT') signedIn(null)
       }
     )
 

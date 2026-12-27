@@ -9,7 +9,7 @@ export const showError = (error) =>
         target: openSheet(),
         icon: 'error',
         title: 'Error!',
-        text: error?.message,
+        text: error?.message?.replace(/^AbortError: /, ''),
         confirmButtonColor: '#004B3C',
     })
 

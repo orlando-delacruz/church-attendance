@@ -1,0 +1,8 @@
+/* Figtree (Google Fonts, SIL Open Font License), kept here so it works offline. */
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('./figtree-latin.woff2') format('woff2');
+}

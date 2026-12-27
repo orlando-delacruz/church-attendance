@@ -64,6 +64,8 @@ async function handle(route, db) {
     const wait = db.delay(method, table, url)
     if (wait) await new Promise((r) => setTimeout(r, wait))
     const failure = db.fail(method, table, url)
+    // abort: the request never reaches the server, as with no internet.
+    if (failure?.abort) return route.abort()
     if (failure) return json(failure.status || 500, { message: failure.message || 'boom', code: 'X' })
 
     if (url.pathname.startsWith('/auth/')) {

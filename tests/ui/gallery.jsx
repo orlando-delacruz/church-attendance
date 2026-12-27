@@ -1,6 +1,7 @@
 // Test page showing every shared piece. It is not part of the app build.
 import { useState } from 'react'
 import ReactDOM from 'react-dom/client'
+import '../../src/assets/fonts/font.css'
 import { AppThemeProvider } from '../../src/context/ThemeContext'
 import LoadError from '../../src/components/LoadError'
 import BottomSheet from '../../src/components/ui/BottomSheet'
