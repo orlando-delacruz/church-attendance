@@ -47,13 +47,13 @@ function HistoryDetailPage() {
 
     const { mutate: remove, isPending } = useMutation({
         mutationFn: () => deleteSession(sessionId),
-        onSuccess: () => {
+        onSuccess: ({ queued }) => {
             // Leave first: this page's date no longer exists.
             navigate('/history')
             for (const key of ['all-sessions', 'recent-sessions', 'today-session']) {
                 queryClient.invalidateQueries({ queryKey: [key] })
             }
-            showSuccess('Attendance Deleted!')
+            showSuccess(queued ? 'Saved on this phone' : 'Attendance Deleted!')
         },
     })
 

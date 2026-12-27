@@ -19,7 +19,7 @@ function offlineFiles() {
       built = Object.keys(bundle).filter((file) => file !== 'index.html')
     },
     closeBundle() {
-      const files = [...built, 'logo.png', 'manifest.json'].sort()
+      const files = [...built, 'logo.png', 'icon-192.png', 'icon-512.png', 'manifest.json'].sort()
       const hash = createHash('sha256')
       for (const file of ['index.html', ...files]) hash.update(file).update(fs.readFileSync(path.join(outDir, file)))
       const release = { version: hash.digest('hex').slice(0, 10), files: files.map((file) => `/${file}`) }

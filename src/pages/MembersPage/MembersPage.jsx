@@ -31,10 +31,10 @@ function useSave(mutationFn, message, close) {
     const queryClient = useQueryClient()
     return useMutation({
         mutationFn,
-        onSuccess: () => {
+        onSuccess: ({ queued }) => {
             queryClient.invalidateQueries()
             close()
-            showSuccess(message)
+            showSuccess(queued ? 'Saved on this phone' : message)
         },
     })
 }

@@ -5,7 +5,10 @@ import { PageHeader } from '../../components/layout/Page'
 import { Body } from '../../components/layout/Page.styled'
 import ListRow from '../../components/ui/ListRow'
 import { UserContext } from '../../context/UserContext'
-import { confirmLogout, showError } from '../../lib/dialogs'
+import { clearPhone, sync } from '../../lib/offline/sync'
+import { useSyncStatus } from '../../lib/offline/useSyncStatus'
+import SyncCard from './SyncCard'
+import { confirmLogout, confirmUnsentLogout, showError } from '../../lib/dialogs'
 import { isInstalled, isIos, useInstall } from '../../lib/install'
 import { supabase } from '../../lib/supabase'
 import { confirmLeave } from '../../lib/useUnsavedGuard'
@@ -20,16 +23,25 @@ const Box = styled.div`
 
 function AccountPage() {
     const user = useContext(UserContext)
+    const { waiting, failed } = useSyncStatus()
     const { canInstall, install } = useInstall()
     const [sheet, setSheet] = useState(null)
     const ios = !isInstalled() && isIos()
 
     const logOut = async () => {
-        if (!(await confirmLogout()) || !(await confirmLeave())) return
+        const unsent = waiting + failed.length
+        if (unsent) {
+            const choice = await confirmUnsentLogout(unsent)
+            if (choice === 'send') sync()
+            if (choice !== 'logout') return
+        } else if (!(await confirmLogout())) return
+        if (!(await confirmLeave())) return
         // 'local' keeps the same account signed in on other devices.
         // Offline you could not log in again, so logging out needs internet.
-        const failed = !navigator.onLine || (await supabase.auth.signOut({ scope: 'local' })).error
-        if (failed) return showError(new Error('Logging out needs internet. Try again later.'))
+        const refused = !navigator.onLine || (await supabase.auth.signOut({ scope: 'local' })).error
+        if (refused) return showError(new Error('Logging out needs internet. Try again later.'))
+        // Names must not stay on a logged-out phone.
+        await clearPhone()
         window.location.href = '/login'
     }
 
@@ -37,8 +49,9 @@ function AccountPage() {
         <Layout>
             <PageHeader title="Account" subtitle={user?.email} />
             <Body>
+                <SyncCard />
                 <Box>
-                    <ListRow icon="help" tone="purple" title="How to use this app" detail="3 easy steps" onClick={() => setSheet('help')} />
+                    <ListRow icon="help" tone="purple" title="How to use this app" detail="4 easy steps" onClick={() => setSheet('help')} />
                     {(canInstall || ios) && (
                         <ListRow
                             icon="download"

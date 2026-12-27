@@ -1,7 +1,8 @@
 import { useContext, useEffect, useState } from 'react'
-import { createBrowserRouter, RouterProvider, Routes, Route, Navigate } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { rememberedUser, rememberUser } from './lib/session'
+import { claim, sync } from './lib/offline/sync'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import TakeAttendancePage from './pages/TakeAttendance'
@@ -14,10 +15,8 @@ import Skeleton from './components/ui/Skeleton'
 import InstallPrompt from './components/InstallPrompt'  // ← dagdag
 
 function ProtectedRoute({ user, children }) {
-  if (!user) {
-    window.location.href = '/login'
-    return null
-  }
+  const location = useLocation()
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   return children
 }
 
@@ -82,6 +81,8 @@ function App() {
   useEffect(() => {
     const signedIn = (next) => {
       rememberUser(next)
+      // Waiting work stays on the phone even if the server rejects the login.
+      if (next) claim(next.id)
       setUser(next)
     }
 
@@ -96,6 +97,8 @@ function App() {
       (event, session) => {
         if (session) signedIn(session.user)
         else if (event === 'SIGNED_OUT') signedIn(null)
+        // Send what was waiting for a login (later, as supabase-js asks of callbacks).
+        if (event === 'SIGNED_IN') setTimeout(sync, 0)
       }
     )
 

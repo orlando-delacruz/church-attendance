@@ -1,9 +1,9 @@
 // Every screen, on phone to desktop widths: fits, readable, big enough to tap, and named.
-import { test, expect, createFullDb, logIn, goTo, person, saveButton } from './fixtures.js'
+import { test, expect, createFullDb, logIn, goTo, person, saveButton, day } from './fixtures.js'
 
 test.use({ db: async ({}, use) => { await use(createFullDb()) } }) // eslint-disable-line no-empty-pattern
 
-const SCREENS = ['/dashboard', '/attendance/take', '/members', '/history', '/history/s1', '/account']
+const SCREENS = ['/dashboard', '/attendance/take', '/members', '/history', `/history/${day(-7)}`, '/account']
 const SHOTS = process.env.SHOTS
 
 function audit() {
@@ -110,4 +110,28 @@ test('attendance can be taken with the keyboard only', async ({ page, db }) => {
     await expect(page.getByRole('heading', { name: 'Today is done' })).toBeVisible()
     await goTo(page, 'History')
     await expect(page.getByText('1 person came')).toBeVisible()
+})
+
+test('offline, waiting and refused states are readable on a small phone', async ({ page, db }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await logIn(page)
+    await page.getByRole('region', { name: 'Today' }).first().waitFor()
+    db.fail = () => ({ abort: true })
+    await goTo(page, 'Attendance')
+    await saveButton(page).click()
+    await expect(page.getByRole('heading', { name: 'Saved!' })).toBeVisible()
+    expect(await page.evaluate(audit)).toEqual([])
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/offline_saved.png` })
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('status')).toContainText('waiting')
+    expect(await page.evaluate(audit)).toEqual([])
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/offline_home.png` })
+
+    db.fail = (method, table) => (table === 'save_attendance' ? { status: 400, message: 'refused by the server' } : null)
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await expect(page.getByRole('status')).toContainText('could not be saved')
+    await goTo(page, 'Account')
+    await expect(page.getByText('Not accepted: refused by the server')).toBeVisible()
+    expect(await page.evaluate(audit)).toEqual([])
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/offline_account.png`, fullPage: true })
 })

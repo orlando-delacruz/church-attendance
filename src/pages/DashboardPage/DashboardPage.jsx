@@ -12,19 +12,8 @@ import Icon from '../../components/ui/Icon'
 import { IconTile } from '../../components/ui/ListRow'
 import Skeleton from '../../components/ui/Skeleton'
 import { cameText, formatDate, sessionTotals } from '../../lib/format'
-import { supabase } from '../../lib/supabase'
+import { getRecentSessions } from '../../services/historyService'
 import * as S from './DashboardPage.styled'
-
-const getRecentSessions = async () => {
-    const { data, error } = await supabase
-        .from('attendance_sessions')
-        .select(`*, attendance_records (present, members (category))`)
-        .order('date', { ascending: false })
-        .limit(5)
-
-    if (error) throw error
-    return data
-}
 
 function Summary({ title, session }) {
     const totals = sessionTotals(session)

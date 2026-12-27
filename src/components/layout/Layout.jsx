@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import Logo from '../Logo'
+import SyncStatus from '../SyncStatus'
 import Icon from '../ui/Icon'
 import * as S from './Layout.styled'
 
@@ -41,7 +42,10 @@ function Layout({ children, hideNav = false }) {
                     )
                 })}
             </S.Nav>
-            <S.Content $hideNav={hideNav}>{children}</S.Content>
+            <S.Content $hideNav={hideNav}>
+                <SyncStatus />
+                {children}
+            </S.Content>
         </S.Wrapper>
     )
 }

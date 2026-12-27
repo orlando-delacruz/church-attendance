@@ -1,51 +1,32 @@
-// src/services/historyService.js
-import { supabase } from '../lib/supabase'
+import { change, localData } from '../lib/offline/sync'
+
+// Each saved date with its records, shaped as the screens expect.
+const withPeople = ({ members, families }, session) => ({
+  id: session.date,
+  date: session.date,
+  attendance_records: session.records.map((r) => {
+    const member = members.find((m) => m.id === r.member_id)
+    return {
+      present: r.present,
+      members: member ? { ...member, families: families.find((f) => f.id === member.family_id) ?? null } : null,
+    }
+  }),
+})
 
 export const getAllSessions = async () => {
-  const { data, error } = await supabase
-    .from('attendance_sessions')
-    .select(`
-      *,
-      attendance_records (
-        present,
-        members (category)
-      )
-    `)
-    .order('date', { ascending: false })
-
-  if (error) throw error
-  return data
+  const data = await localData()
+  return data.sessions
+    .map((session) => withPeople(data, session))
+    .sort((a, b) => b.date.localeCompare(a.date))
 }
 
-export const getSessionDetail = async (sessionId) => {
-  const { data, error } = await supabase
-    .from('attendance_sessions')
-    .select(`
-      *,
-      attendance_records (
-        present,
-        members (
-          id,
-          name,
-          category,
-          family_id,
-          families (family_name)
-        )
-      )
-    `)
-    .eq('id', sessionId)
-    .single()
+export const getRecentSessions = async () => (await getAllSessions()).slice(0, 5)
 
-  if (error) throw error
-  return data
+export const getSessionDetail = async (date) => {
+  const data = await localData()
+  const session = data.sessions.find((s) => s.date === date)
+  if (!session) throw new Error('This date is not saved.')
+  return withPeople(data, session)
 }
 
-export const deleteSession = async (sessionId) => {
-  const { error } = await supabase
-    .from('attendance_sessions')
-    .delete()
-    .eq('id', sessionId)
-
-  if (error) throw error
-  return true
-}
+export const deleteSession = (date) => change({ type: 'deleteSession', date })

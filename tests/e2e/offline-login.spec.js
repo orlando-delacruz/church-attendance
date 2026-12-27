@@ -9,18 +9,14 @@ const expireLogin = (page) =>
         localStorage.setItem(key, JSON.stringify({ ...session, expires_at: 1 }))
     })
 
-test('an old login with no internet stays logged in and never shows empty lists', async ({ page, db }) => {
+test('an old login with no internet opens with the names, at once', async ({ page, db }) => {
     await logIn(page)
+    await page.getByRole('region', { name: /Last/ }).waitFor()
     await expireLogin(page)
     db.fail = () => ({ abort: true })
     await page.goto('/members')
-    // Logged in at once, without waiting for the server.
-    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 5000 })
-    // The login library retries for minutes before the list reports an error; until then
-    // there must be no login page and no "empty" message.
-    await page.waitForTimeout(8000)
+    await expect(page.getByText('Ana Santos')).toBeVisible({ timeout: 5000 })
     await expect(page).toHaveURL(/\/members$/)
-    await expect(page.getByText('No one yet')).toHaveCount(0)
 })
 
 test('a login the server rejects goes back to the login page', async ({ page, db }) => {
@@ -40,4 +36,13 @@ test('logging out needs internet, so you are not locked out', async ({ page, con
     await page.getByRole('button', { name: 'Yes, log out' }).click()
     await expect(page.getByText('Logging out needs internet')).toBeVisible()
     await expect(page).toHaveURL(/\/account$/)
+})
+
+test('logging in returns to the page that was asked for', async ({ page }) => {
+    await page.goto('/history')
+    await expect(page).toHaveURL(/\/login$/)
+    await page.getByLabel('Email').fill('leader@example.test')
+    await page.getByLabel('Password', { exact: true }).fill('good-pass')
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await expect(page).toHaveURL(/\/history$/)
 })

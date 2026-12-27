@@ -15,7 +15,6 @@ import SearchField from "../../components/ui/SearchField";
 import Skeleton from "../../components/ui/Skeleton";
 import {
   getMembers,
-  getOrCreateSession,
   getTodaySession,
   saveAttendance,
 } from "../../services/attendanceService";
@@ -83,13 +82,10 @@ function TakeAttendancePage() {
   const loadFailed = sessionQuery.isLoadingError || membersQuery.isLoadingError;
 
   const submit = useMutation({
-    mutationFn: async ({ date, ids }) => {
-      const target = await getOrCreateSession(date);
-      await saveAttendance(target.id, ids);
-    },
+    mutationFn: ({ date, ids }) => saveAttendance(date, ids),
     // Keep the ticks until the save succeeds, so a failed save can be retried.
     onMutate: ({ date, ids }) => setDraft({ date, ids }),
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (result, variables) => {
       await Promise.all(
         ["today-session", "recent-sessions", "all-sessions", "session-detail"].map(
           (key) => queryClient.invalidateQueries({ queryKey: [key] })
@@ -99,6 +95,7 @@ function TakeAttendancePage() {
       setSaved({
         totals: countByGroup(members.filter((m) => variables.ids.includes(m.id))),
         date: variables.date,
+        queued: result.queued,
       });
     },
   });
@@ -179,6 +176,7 @@ function TakeAttendancePage() {
     return (
       <SavedScreen
         totals={saved.totals}
+        queued={saved.queued}
         when={saved.date === format(new Date(), "yyyy-MM-dd") ? "today" : `on ${formatDate(saved.date)}`}
         onDone={() => navigate("/dashboard")}
       />

@@ -4,7 +4,7 @@ import GroupTiles from '../../components/ui/GroupTiles'
 import Icon from '../../components/ui/Icon'
 import * as S from './TakeAttendancePage.styled'
 
-function SavedScreen({ totals, when, onDone }) {
+function SavedScreen({ totals, when, queued, onDone }) {
     const heading = useRef(null)
     // Move focus here so screen readers announce the result.
     useEffect(() => heading.current.focus(), [])
@@ -19,6 +19,7 @@ function SavedScreen({ totals, when, onDone }) {
                 <p>
                     {totals.total} {totals.total === 1 ? 'person' : 'people'} came {when}
                 </p>
+                {queued && <p>Saved on this phone. It will be sent when there is internet.</p>}
             </div>
             <S.SavedTiles>
                 <GroupTiles totals={totals} />

@@ -80,6 +80,14 @@ async function handle(route, db) {
         return json(200, { access_token, token_type: 'bearer', expires_in: 3600, expires_at, refresh_token: 'r', user })
     }
 
+    // The database function: a whole date is replaced at once.
+    if (table === 'save_attendance') {
+        let session = db.attendance_sessions.find((s) => s.date === body.p_date)
+        if (!session) db.attendance_sessions.push((session = { id: `n${db.nextId++}`, date: body.p_date }))
+        db.attendance_records = db.attendance_records.filter((r) => r.session_id !== session.id)
+        db.members.forEach((m) => db.attendance_records.push({ session_id: session.id, member_id: m.id, present: body.p_present_ids.includes(m.id) }))
+        return json(200, session.id)
+    }
     if (!Array.isArray(db[table])) return json(404, { message: 'no table' })
     const filters = [...url.searchParams].filter(([, v]) => v.startsWith('eq.')).map(([k, v]) => [k, v.slice(3)])
     const matches = (row) => filters.every(([k, v]) => String(row[k]) === v)
@@ -104,12 +112,14 @@ async function handle(route, db) {
         let rows = db[table].filter(matches).map(embed)
         const [key, direction] = (url.searchParams.get('order') || '').split('.')
         if (key) rows.sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0) * (direction === 'desc' ? -1 : 1))
-        const limit = url.searchParams.get('limit')
-        return reply(limit ? rows.slice(0, Number(limit)) : rows)
+        const offset = Number(url.searchParams.get('offset') || 0)
+        const limit = Number(url.searchParams.get('limit') || rows.length)
+        return reply(rows.slice(offset, offset + limit))
     }
     if (method === 'POST') {
-        const rows = [body].flat().map((row) => (table === 'attendance_records' ? row : { id: `n${db.nextId++}`, ...row }))
-        db[table].push(...rows)
+        const rows = [body].flat().map((row) => ({ id: `n${db.nextId++}`, ...row }))
+        // Upsert: sending the same record again replaces it.
+        db[table] = [...db[table].filter((old) => !rows.some((row) => row.id && row.id === old.id)), ...rows]
         return reply(rows, 201)
     }
     if (method === 'PATCH') {

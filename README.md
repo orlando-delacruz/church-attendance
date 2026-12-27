@@ -9,7 +9,8 @@ A web app for tracking Sabbath School attendance. It can be installed on a phone
 - **Take attendance**: tap each name, or "All here" for a family. Pick an earlier date from the calendar to change it.
 - **People**: add, edit and delete people and families, with search and group filters.
 - **History**: a chart and list of saved dates, who was present, editing and deleting.
-- **Account**: a short guide, installing the app, and logging out.
+- **Account**: what is still waiting to be sent, a short guide, installing the app, and logging out.
+- **Works offline**: after the first login, everything can be done with no internet. It is kept on the phone and sent when the app is open and internet returns.
 
 ## Stack
 
@@ -37,7 +38,7 @@ React 19, Vite, styled-components, TanStack Query, React Router, Supabase. Hoste
    npm run dev
    ```
 
-The database needs the `families`, `members`, `attendance_sessions` and `attendance_records` tables. The repo has no setup script for them; see the data model in [AGENTS.md](AGENTS.md).
+The database needs the `families`, `members`, `attendance_sessions` and `attendance_records` tables (see [AGENTS.md](AGENTS.md)), then the scripts in `supabase/migrations/`.
 
 ## Scripts
 

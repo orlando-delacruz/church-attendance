@@ -1,5 +1,4 @@
-// src/services/membersService.js
-import { supabase } from '../lib/supabase'
+import { change, localData } from '../lib/offline/sync'
 
 const cleanName = (name) => {
     const value = name.trim()
@@ -8,77 +7,24 @@ const cleanName = (name) => {
 }
 
 export const getFamilies = async () => {
-    const { data, error } = await supabase
-        .from('families')
-        .select(`*, members (*)`)
-        .order('family_name')
-
-    if (error) throw error
-    return data
+    const { families, members } = await localData()
+    return families
+        .map((f) => ({ ...f, members: members.filter((m) => m.family_id === f.id) }))
+        .sort((a, b) => a.family_name.localeCompare(b.family_name))
 }
 
-export const addFamily = async (familyName) => {
-    const { data, error } = await supabase
-        .from('families')
-        .insert({ family_name: cleanName(familyName) })
-        .select()
-        .single()
+// New records get their final ID on the phone, so they work before they are sent.
+export const addFamily = async (name) =>
+    change({ type: 'saveFamily', id: crypto.randomUUID(), name: cleanName(name) })
 
-    if (error) throw error
-    return data
-}
+export const editFamily = async (id, name) => change({ type: 'saveFamily', id, name: cleanName(name) })
 
-export const editFamily = async (familyId, familyName) => {
-    const { data, error } = await supabase
-        .from('families')
-        .update({ family_name: cleanName(familyName) })
-        .eq('id', familyId)
-        .select()
-        .single()
+export const addMember = async (familyId, name, category) =>
+    change({ type: 'saveMember', id: crypto.randomUUID(), familyId, name: cleanName(name), category })
 
-    if (error) throw error
-    return data
-}
+export const editMember = async (id, name, category, familyId) =>
+    change({ type: 'saveMember', id, familyId, name: cleanName(name), category })
 
-export const addMember = async (familyId, name, category) => {
-    const { data, error } = await supabase
-        .from('members')
-        .insert({ family_id: familyId, name: cleanName(name), category })
-        .select()
-        .single()
+export const deleteMember = (id) => change({ type: 'deleteMember', id })
 
-    if (error) throw error
-    return data
-}
-
-export const editMember = async (memberId, name, category, familyId) => {
-    const { data, error } = await supabase
-        .from('members')
-        .update({ name: cleanName(name), category, family_id: familyId })
-        .eq('id', memberId)
-        .select()
-        .single()
-
-    if (error) throw error
-    return data
-}
-
-export const deleteMember = async (memberId) => {
-    const { error } = await supabase
-        .from('members')
-        .delete()
-        .eq('id', memberId)
-
-    if (error) throw error
-    return true
-}
-
-export const deleteFamily = async (familyId) => {
-    const { error } = await supabase
-        .from('families')
-        .delete()
-        .eq('id', familyId)
-
-    if (error) throw error
-    return true
-}
+export const deleteFamily = (id) => change({ type: 'deleteFamily', id })

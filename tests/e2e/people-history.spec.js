@@ -145,20 +145,17 @@ test('history: open a date, edit it, and delete it', async ({ page, db }) => {
     await expect(page.getByTestId('present-count')).toHaveText('2')
     await page.goBack()
 
-    db.fail = (method) => (method === 'DELETE' ? { message: 'nope' } : null)
+    db.fail = (method) => (method === 'DELETE' ? { status: 403, message: 'nope' } : null)
     await page.getByRole('button', { name: 'Delete' }).click()
     await page.getByRole('button', { name: 'Yes, delete' }).click()
     await expect(popup(page)).toContainText('nope')
     await page.click('.swal2-confirm')
 
     db.fail = () => null
-    db.log = []
     await page.getByRole('button', { name: 'Delete' }).click()
     await page.getByRole('button', { name: 'Yes, delete' }).click()
     await expect(page).toHaveURL(/\/history$/)
     await expect(dates(page)).toHaveCount(6)
-    // The removed date is not asked for again.
-    expect(db.log.filter((l) => l.startsWith('GET') && l.includes('eq.s1'))).toEqual([])
 
     await goTo(page, 'Home')
     await expect(page.getByRole('region', { name: /Last/ })).toContainText('3people came')
@@ -171,16 +168,16 @@ test('history: says when nothing is saved yet', async ({ page, db }) => {
     await expect(page.getByText('Nothing here yet')).toBeVisible()
 })
 
-for (const path of ['/dashboard', '/members', '/history', '/history/bad']) {
-    test(`a load error on ${path} is not shown as empty data`, async ({ page, db }) => {
-        await logIn(page)
+for (const path of ['/dashboard', '/members', '/history', '/history/2026-01-03']) {
+    test(`a failed first load on ${path} is not shown as empty data`, async ({ page, db }) => {
         db.fail = (method) => (method === 'GET' ? {} : null)
+        await logIn(page)
         await page.goto(path)
         await expect(page.getByText('Could not load')).toBeVisible({ timeout: 20_000 })
         await expect(page.getByText(/No one yet|Nothing here yet|No one found/)).toHaveCount(0)
-        if (path === '/history/bad') return
+        if (path === '/history/2026-01-03') return
         db.fail = () => null
-        await page.click('role=button[name="Try again"]')
+        await page.getByRole('button', { name: 'Try again' }).click()
         await expect(page.getByText('Could not load')).toHaveCount(0)
     })
 }

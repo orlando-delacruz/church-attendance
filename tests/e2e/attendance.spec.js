@@ -43,9 +43,9 @@ test('names can be marked with the keyboard', async ({ page }) => {
 test.describe('with today already saved', () => {
     test.use({ db: async ({}, use) => { await use(createFullDb()) } }) // eslint-disable-line no-empty-pattern
 
-    test('a failed load blocks saving and Try again recovers', async ({ page, db }) => {
+    test('a failed first load blocks saving and Try again recovers', async ({ page, db }) => {
+        db.fail = (method) => (method === 'GET' ? {} : null)
         await logIn(page)
-        db.fail = (method, table, url) => (method === 'GET' && url.searchParams.has('date') ? {} : null)
         await goTo(page, 'Attendance')
         await expect(page.getByText('Could not load')).toBeVisible({ timeout: 20_000 })
         await expect(page.getByRole('checkbox')).toHaveCount(0)
@@ -57,22 +57,24 @@ test.describe('with today already saved', () => {
         await expect(count(page)).toHaveText('6')
     })
 
-    test('nothing can be saved while the date is still loading', async ({ page, db }) => {
+    test('nothing can be saved while the first load is still running', async ({ page, db }) => {
+        db.delay = (method) => (method === 'GET' ? 3000 : 0)
         await logIn(page)
-        db.delay = (method, table, url) => (url.searchParams.has('date') ? 3000 : 0)
         await goTo(page, 'Attendance')
         await expect(saveButton(page)).toBeDisabled()
         await expect(page.getByRole('checkbox')).toHaveCount(0)
         await expect(count(page)).toHaveText('6')
     })
 
-    test('a failed save keeps the ticks, warns on leaving, and can be retried', async ({ page, db }) => {
+    test('a refused save keeps the ticks, warns on leaving, and can be retried', async ({ page, db }) => {
         await openAttendance(page)
-        db.fail = (method, table) => (method === 'POST' && table === 'attendance_records' ? { message: 'insert failed' } : null)
+        await tap(page, 'Ana Santos')
+        db.fail = (method, table) => (table === 'save_attendance' ? { status: 400, message: 'save refused' } : null)
         await saveButton(page).click()
-        await expect(popup(page)).toContainText('insert failed')
+        await expect(popup(page)).toContainText('save refused')
         await page.click('.swal2-confirm')
-        await expect(count(page)).toHaveText('6')
+        await expect(count(page)).toHaveText('5')
+        expect(present(db, 't')).toBe(ALL)
 
         await leave(page)
         await expect(popup(page)).toContainText('not saved yet')
@@ -81,15 +83,7 @@ test.describe('with today already saved', () => {
         db.fail = () => null
         await saveButton(page).click()
         await expect(saved(page)).toBeVisible()
-        expect(present(db, 't')).toBe(ALL)
-    })
-
-    test('a failed delete stops the save without duplicating records', async ({ page, db }) => {
-        await openAttendance(page)
-        db.fail = (method) => (method === 'DELETE' ? { message: 'delete failed' } : null)
-        await saveButton(page).click()
-        await expect(popup(page)).toContainText('delete failed')
-        expect(db.attendance_records.filter((r) => r.session_id === 't')).toHaveLength(6)
+        expect(present(db, 't')).toBe('m2,m3,m4,m5,m6')
     })
 })
 
@@ -101,6 +95,9 @@ test('changing date loads fresh data and warns about unsaved ticks', async ({ pa
     await expect(count(page)).toHaveText('3')
 
     db.attendance_records.forEach((r) => { if (r.session_id === 's1') r.present = true })
+    // The phone downloads again when the internet comes back.
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await page.waitForTimeout(1000)
     await pickDate(page, -7)
     await expect(count(page)).toHaveText('6')
     await expect(popup(page)).toHaveCount(0)
@@ -178,19 +175,6 @@ test('leaving with unsaved ticks asks first', async ({ page, db }) => {
     await expect(popup(page)).toHaveCount(0)
 })
 
-test('a date that already has two sessions opens one of them', async ({ page, db }) => {
-    db.attendance_sessions.push({ id: 'a', date: day(0) }, { id: 'b', date: day(0) })
-    db.attendance_records.push({ session_id: 'b', member_id: 'm1', present: true })
-    await openAttendance(page)
-    await expect(note(page)).toBeVisible()
-    await expect(count(page)).toHaveText('1')
-    await tap(page, 'Dan Reyes')
-    await saveButton(page).click()
-    await expect(saved(page)).toBeVisible()
-    expect(db.attendance_sessions.filter(isToday)).toHaveLength(2)
-    expect(present(db, 'b')).toBe('m1,m4')
-})
-
 test('two families with the same name stay separate', async ({ page, db }) => {
     db.families.push({ id: 'f9', family_name: 'Santos' })
     db.members.push({ id: 'm9', family_id: 'f9', name: 'Zed Santos', category: 'Adult' })
@@ -203,7 +187,7 @@ test('two families with the same name stay separate', async ({ page, db }) => {
 
     await goTo(page, 'History')
     await page.click('.swal2-confirm')
-    await page.locator('main a[href="/history/s1"]').click()
+    await page.locator(`main a[href="/history/${day(-7)}"]`).click()
     await expect(page.getByText('Zed Santos')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Santos family' })).toHaveCount(2)
 })

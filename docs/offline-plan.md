@@ -1,7 +1,10 @@
 # Plan: Offline mode
 
-Status: Phases 0, 1 and 2 are done on `feature/offline`. The database update is live.
-Known until Phase 3: with an expired login and no internet, lists take about 3.5 minutes to report "Could not load".
+Status: all phases are built and tested on `feature/offline`, except the release steps (preview link, phone test, merge). The database update is live.
+
+Differences from the plan:
+- `save_attendance` takes the date and the present IDs only.
+- The live database already had the unique rules and delete rules; it was missing login-only access, now added, and public sign-up is off.
 
 ## Context
 Internet is weak or missing where this app is used, and some users have no load. Today the app opens offline but is not usable: lists do not load, saving fails, and after about one hour offline the login expires and the app goes to the login page, which cannot work without internet.

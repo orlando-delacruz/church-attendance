@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import useAuthStore from '../../stores/authStore'
 import Logo from '../../components/Logo'
 import Scene from '../../components/Scene'
@@ -15,17 +15,19 @@ const message = (error) =>
 
 function LoginPage({ user }) {
     const navigate = useNavigate()
+    // The page that sent them here to log in.
+    const next = useLocation().state?.from || '/dashboard'
     const { login, loading, error } = useAuthStore()
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
 
     useEffect(() => {
-        if (user) navigate('/dashboard')
-    }, [navigate, user])
+        if (user) navigate(next, { replace: true })
+    }, [navigate, next, user])
 
     const handleLogin = async (e) => {
         e.preventDefault()
-        if (await login(email, password)) navigate('/dashboard')
+        if (await login(email, password)) navigate(next, { replace: true })
     }
 
     return (

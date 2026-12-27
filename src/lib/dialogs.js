@@ -47,6 +47,28 @@ export const confirmLogout = async () => {
     return isConfirmed
 }
 
+// Logging out would delete work that was never sent. Resolves 'send', 'logout' or null.
+export const confirmUnsentLogout = async (count) => {
+    const first = await Swal.fire({
+        position: position(),
+        icon: 'warning',
+        title: 'Not everything is saved yet',
+        text: `${count} ${count === 1 ? 'change is' : 'changes are'} still only on this phone.`,
+        showCancelButton: true,
+        showDenyButton: true,
+        confirmButtonColor: '#004B3C',
+        denyButtonColor: '#B3261E',
+        cancelButtonColor: '#4F625B',
+        confirmButtonText: 'Send now',
+        denyButtonText: 'Log out anyway',
+        cancelButtonText: 'Stay',
+    })
+    if (first.isConfirmed) return 'send'
+    if (!first.isDenied) return null
+    const lose = await confirmDelete('Delete unsent work?', 'It cannot be recovered after logging out.')
+    return lose ? 'logout' : null
+}
+
 // Resolves true when the name is new, or the user chooses to use it anyway.
 export const confirmDuplicateFamily = async (name, families, ownId) => {
     const wanted = name.trim().toLowerCase()
