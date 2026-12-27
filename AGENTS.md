@@ -85,6 +85,6 @@ Do not fix these unless asked. Remove an entry once it is fixed.
 1. `saveAttendance` deletes the date's records, then inserts new ones, with no transaction. A failed insert loses that date's attendance until it is saved again. Needs a database function.
 2. Nothing in the database is known to stop two devices creating two sessions for one date.
 3. Keyboard and screen reader use, color contrast and small UI details are not done. `themes/ThemeSwitcher.js` is unused.
-4. `npm ci` fails (lock file out of sync) and `npm audit` reports vulnerable packages.
+4. `npm audit` reports vulnerable packages.
 
 Details: `docs/review/`.
