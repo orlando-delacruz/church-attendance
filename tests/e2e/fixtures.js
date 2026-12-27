@@ -149,6 +149,7 @@ export const goTo = (page, label) => page.getByRole('navigation', { name: 'Main'
 export const logOut = async (page) => {
     await goTo(page, 'Account')
     await page.getByRole('button', { name: /Log out/ }).click()
+    await page.getByRole('button', { name: 'Yes, log out' }).click()
 }
 export const popup = (page) => page.locator('.swal2-popup:visible')
 export const count = (page) => page.getByTestId('present-count')

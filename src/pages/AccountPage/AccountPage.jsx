@@ -5,6 +5,7 @@ import { PageHeader } from '../../components/layout/Page'
 import { Body } from '../../components/layout/Page.styled'
 import ListRow from '../../components/ui/ListRow'
 import { UserContext } from '../../context/UserContext'
+import { confirmLogout } from '../../lib/dialogs'
 import { isInstalled, isIos, useInstall } from '../../lib/install'
 import { supabase } from '../../lib/supabase'
 import { confirmLeave } from '../../lib/useUnsavedGuard'
@@ -24,7 +25,7 @@ function AccountPage() {
     const ios = !isInstalled() && isIos()
 
     const logOut = async () => {
-        if (!(await confirmLeave())) return
+        if (!(await confirmLogout()) || !(await confirmLeave())) return
         // 'local' keeps the same account signed in on other devices.
         await supabase.auth.signOut({ scope: 'local' })
         window.location.href = '/login'

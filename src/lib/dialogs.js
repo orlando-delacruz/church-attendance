@@ -30,6 +30,23 @@ export const confirmDiscard = async () => {
     return isConfirmed
 }
 
+export const confirmLogout = async () => {
+    const { isConfirmed } = await Swal.fire({
+        target: openSheet(),
+        position: position(),
+        icon: 'question',
+        title: 'Log out?',
+        text: 'You will need your email and password to get back in.',
+        showCancelButton: true,
+        focusCancel: true,
+        confirmButtonColor: '#B3261E',
+        cancelButtonColor: '#4F625B',
+        confirmButtonText: 'Yes, log out',
+        cancelButtonText: 'Stay logged in',
+    })
+    return isConfirmed
+}
+
 // Resolves true when the name is new, or the user chooses to use it anyway.
 export const confirmDuplicateFamily = async (name, families, ownId) => {
     const wanted = name.trim().toLowerCase()
