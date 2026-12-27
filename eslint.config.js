@@ -27,7 +27,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['tests/**/*.js', 'playwright.config.js'],
+    files: ['tests/**/*.js', 'api/**/*.js', 'playwright.config.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     // Playwright's fixture callback is called `use`; it is not a React hook.
     rules: { 'react-hooks/rules-of-hooks': 'off' },
