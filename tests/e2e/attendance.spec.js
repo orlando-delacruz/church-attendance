@@ -109,6 +109,7 @@ test('changing date loads fresh data and warns about unsaved ticks', async ({ pa
     await pickDate(page, -14)
     await expect(popup(page)).toContainText('not saved yet')
     await page.click('.swal2-cancel')
+    await expect(popup(page)).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(count(page)).toHaveText('5')
 

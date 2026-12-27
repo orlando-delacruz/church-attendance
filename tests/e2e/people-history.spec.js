@@ -1,69 +1,96 @@
 import { test, expect, logIn, goTo, popup } from './fixtures.js'
 
-const addButton = (page) => page.locator('button:text-is("Add")')
-const familyInput = (page) => page.locator('input[placeholder="Family name..."]')
-const memberInput = (page) => page.locator('input[placeholder="Member name..."]')
 // The success popup closes by itself.
 const popupGone = (page) => expect(popup(page)).toHaveCount(0)
+const sheet = (page) => page.getByRole('dialog')
+const save = (page) => sheet(page).getByRole('button', { name: 'Save' })
+const card = (page, name) => page.getByRole('region', { name: `${name} family` })
 
-test('members: validation, duplicates, errors and editing', async ({ page, db }) => {
+async function openPeople(page) {
     await logIn(page)
     await goTo(page, 'People')
     await page.getByText('Ana Santos').waitFor()
+}
 
-    await page.click('text="Add Family"')
-    await familyInput(page).fill('   ')
-    await expect(addButton(page)).toBeDisabled()
-    await familyInput(page).fill('  Lopez ')
-    await addButton(page).click()
-    await expect(page.locator('main span:text-is("Lopez")')).toBeVisible()
+async function add(page, what) {
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await sheet(page).getByRole('button', { name: new RegExp(what) }).click()
+}
+
+test('people: validation, duplicates, errors and editing', async ({ page, db }) => {
+    await openPeople(page)
+
+    await add(page, 'A family')
+    await page.getByLabel('Family name').fill('   ')
+    await expect(save(page)).toBeDisabled()
+    await page.getByLabel('Family name').fill('  Lopez ')
+    await page.keyboard.press('Enter')
+    await expect(card(page, 'Lopez')).toContainText('No one in this family yet.')
     expect(db.families.some((f) => f.family_name === 'Lopez')).toBe(true)
     await popupGone(page)
 
-    await page.click('text="Add Family"')
-    await familyInput(page).fill('santos')
-    await addButton(page).click()
+    await add(page, 'A family')
+    await page.getByLabel('Family name').fill('santos')
+    await save(page).click()
     await expect(popup(page)).toContainText('already exists')
-    await page.click('.swal2-cancel')
+    // Escape answers the question and leaves the form open.
+    await page.keyboard.press('Escape')
     await popupGone(page)
+    await expect(sheet(page)).toBeVisible()
     expect(db.families).toHaveLength(4)
-    await page.click('button:text-is("Cancel")')
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
 
     db.delay = (method) => (method === 'POST' ? 500 : 0)
-    await page.click('text="Add Member"')
-    await page.selectOption('select >> nth=0', { label: 'Santos' })
-    await memberInput(page).fill('Dup Kid')
-    await addButton(page).dblclick()
+    await add(page, 'A person')
+    await page.getByLabel('Name', { exact: true }).fill('Dup Kid')
+    await page.getByLabel('Family', { exact: true }).selectOption({ label: 'Santos' })
+    await sheet(page).getByRole('button', { name: 'Child' }).click()
+    await save(page).dblclick()
     await expect(popup(page)).toContainText('Member Added')
-    expect(db.members.filter((m) => m.name === 'Dup Kid')).toHaveLength(1)
+    expect(db.members.filter((m) => m.name === 'Dup Kid')).toEqual([
+        expect.objectContaining({ family_id: 'f1', category: 'Children' }),
+    ])
     db.delay = () => 0
     await popupGone(page)
 
     db.fail = (method) => (method === 'POST' ? { status: 403, message: 'denied' } : null)
-    await page.click('text="Add Member"')
-    await page.selectOption('select >> nth=0', { label: 'Santos' })
-    await memberInput(page).fill('Nope')
-    await addButton(page).click()
+    await add(page, 'A person')
+    await page.getByLabel('Name', { exact: true }).fill('Nope')
+    await page.getByLabel('Family', { exact: true }).selectOption({ label: 'Santos' })
+    await save(page).click()
     await expect(popup(page)).toContainText('denied')
     await page.click('.swal2-confirm')
-    await expect(memberInput(page)).toHaveValue('Nope')
-    await page.click('button:text-is("Cancel")')
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Nope')
+    await page.getByRole('button', { name: 'Close' }).click()
     db.fail = () => null
 
-    await page.locator('text="Ana Santos"').locator('xpath=../..').locator('button').first().click()
-    await memberInput(page).fill(' Ana S. ')
-    await page.click('text="Save"')
-    await expect.poll(() => db.members.find((m) => m.id === 'm1').name).toBe('Ana S.')
+    await page.getByRole('button', { name: /Ana Santos/ }).click()
+    await page.getByLabel('Name', { exact: true }).fill(' Ana S. ')
+    await page.getByLabel('Family', { exact: true }).selectOption({ label: 'Reyes' })
+    await save(page).click()
+    await expect(card(page, 'Reyes')).toContainText('Ana S.')
+    expect(db.members.find((m) => m.id === 'm1')).toMatchObject({ name: 'Ana S.', family_id: 'f2' })
 })
 
-test('families: no double add, and failures are shown', async ({ page, db }) => {
-    await logIn(page)
-    await page.goto('/families')
-    await page.getByText('Santos', { exact: true }).waitFor()
+test('people: delete asks first, and keeping changes nothing', async ({ page, db }) => {
+    await openPeople(page)
+    await page.getByRole('button', { name: /Ben Santos/ }).click()
+    await page.getByRole('button', { name: 'Delete this person' }).click()
+    await page.getByRole('button', { name: 'No, keep' }).click()
+    expect(db.members).toHaveLength(6)
+    await page.getByRole('button', { name: 'Delete this person' }).click()
+    await page.getByRole('button', { name: 'Yes, delete' }).click()
+    await expect(page.getByText('Ben Santos')).toHaveCount(0)
+    expect(db.members).toHaveLength(5)
+})
+
+test('families: no double add, rename, and failures are shown', async ({ page, db }) => {
+    await openPeople(page)
 
     db.delay = (method) => (method === 'POST' ? 600 : 0)
-    await page.click('text="Add Family"')
-    await familyInput(page).fill('Dbl')
+    await add(page, 'A family')
+    await page.getByLabel('Family name').fill('Dbl')
     await page.keyboard.press('Enter')
     await page.waitForTimeout(60)
     await page.keyboard.press('Enter')
@@ -72,15 +99,29 @@ test('families: no double add, and failures are shown', async ({ page, db }) => 
     db.delay = () => 0
     await popupGone(page)
 
-    await page.locator('button[title="Edit family"]').first().click()
-    await page.click('button:text-is("Save")')
+    await page.getByRole('button', { name: 'Edit Cruz family' }).click()
+    await save(page).click()
     await expect(popup(page)).toContainText('Updated')
     await popupGone(page)
 
     db.fail = (method) => (method === 'DELETE' ? { status: 409, message: 'fk fail' } : null)
-    await page.locator('button[title="Delete family"]').first().click()
-    await page.click('text="Yes, delete"')
+    await page.getByRole('button', { name: 'Edit Cruz family' }).click()
+    await page.getByRole('button', { name: 'Delete this family' }).click()
+    await page.getByRole('button', { name: 'Yes, delete' }).click()
     await expect(popup(page)).toContainText('fk fail')
+})
+
+test('search finds a person or a family, and /families still works', async ({ page }) => {
+    await logIn(page)
+    await page.goto('/families')
+    await expect(page).toHaveURL(/\/members$/)
+    await page.getByLabel('Search a name').fill('reyes')
+    await expect(page.getByRole('region')).toHaveCount(1)
+    await expect(card(page, 'Reyes')).toContainText('Ella Reyes')
+    await page.getByLabel('Search a name').fill('')
+    await page.getByRole('button', { name: 'Children' }).click()
+    await expect(page.getByText('Cara Santos')).toBeVisible()
+    await expect(page.getByText('Ana Santos')).toHaveCount(0)
 })
 
 test('history: delete shows failures and removes the date', async ({ page, db }) => {
@@ -101,7 +142,7 @@ test('history: delete shows failures and removes the date', async ({ page, db })
     await expect(rows).toHaveCount(6)
 })
 
-for (const path of ['/dashboard', '/members', '/families', '/history', '/history/bad']) {
+for (const path of ['/dashboard', '/members', '/history', '/history/bad']) {
     test(`a load error on ${path} is not shown as empty data`, async ({ page, db }) => {
         await logIn(page)
         db.fail = (method) => (method === 'GET' ? {} : null)
@@ -110,7 +151,7 @@ for (const path of ['/dashboard', '/members', '/families', '/history', '/history
         await expect(page.getByText(/No families found|Walang nahanap/)).toHaveCount(0)
         if (path === '/history/bad') return
         db.fail = () => null
-        await page.click('text="Try again"')
+        await page.click('role=button[name="Try again"]')
         await expect(page.getByText('Could not load')).toHaveCount(0)
     })
 }

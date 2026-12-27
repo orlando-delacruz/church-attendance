@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react'
-import { createBrowserRouter, RouterProvider, Routes, Route } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider, Routes, Route, Navigate } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
@@ -7,7 +7,6 @@ import TakeAttendancePage from './pages/TakeAttendance'
 import MembersPage from './pages/MembersPage'
 import HistoryPage from './pages/HistoryPage'
 import HistoryDetailPage from './pages/HistoryDetailPage'
-import FamilyPage from './pages/FamilyPage'
 import AccountPage from './pages/AccountPage'
 import { UserContext } from './context/UserContext'
 import Skeleton from './components/ui/Skeleton'
@@ -44,11 +43,8 @@ function AppRoutes() {
             <MembersPage />
           </ProtectedRoute>
         } />
-        <Route path="/families" element={
-          <ProtectedRoute user={user}>
-            <FamilyPage />
-          </ProtectedRoute>
-        } />
+        {/* Families are part of People now; old links still work. */}
+        <Route path="/families" element={<Navigate to="/members" replace />} />
         <Route path="/history" element={
           <ProtectedRoute user={user}>
             <HistoryPage />

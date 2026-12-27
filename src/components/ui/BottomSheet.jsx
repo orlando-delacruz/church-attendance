@@ -69,6 +69,8 @@ const Close = styled.button`
     cursor: pointer;
 `
 
+const popupOpen = () => Boolean(document.querySelector('.swal2-container'))
+
 // Render it only while it should be open. The native dialog keeps focus inside,
 // closes on Escape and gives focus back to the button that opened it.
 function BottomSheet({ title, onClose, children }) {
@@ -91,8 +93,10 @@ function BottomSheet({ title, onClose, children }) {
             aria-labelledby={titleId}
             onCancel={(e) => {
                 e.preventDefault()
-                onClose()
+                if (!popupOpen()) onClose()
             }}
+            // The browser can close a dialog without "cancel" after repeated Escape.
+            onClose={() => !ref.current?.open && onClose()}
             onClick={(e) => e.target === ref.current && onClose()}
         >
             <Panel>
