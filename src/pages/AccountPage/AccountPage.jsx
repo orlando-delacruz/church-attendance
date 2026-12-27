@@ -1,12 +1,14 @@
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import styled from 'styled-components'
 import Layout from '../../components/layout'
 import { PageHeader } from '../../components/layout/Page'
 import { Body } from '../../components/layout/Page.styled'
 import ListRow from '../../components/ui/ListRow'
 import { UserContext } from '../../context/UserContext'
+import { isInstalled, isIos, useInstall } from '../../lib/install'
 import { supabase } from '../../lib/supabase'
 import { confirmLeave } from '../../lib/useUnsavedGuard'
+import { HelpSheet, IosInstallSheet } from './HelpSheets'
 
 const Box = styled.div`
     overflow: hidden;
@@ -17,6 +19,9 @@ const Box = styled.div`
 
 function AccountPage() {
     const user = useContext(UserContext)
+    const { canInstall, install } = useInstall()
+    const [sheet, setSheet] = useState(null)
+    const ios = !isInstalled() && isIos()
 
     const logOut = async () => {
         if (!(await confirmLeave())) return
@@ -30,9 +35,21 @@ function AccountPage() {
             <PageHeader title="Account" subtitle={user?.email} />
             <Body>
                 <Box>
+                    <ListRow icon="help" tone="purple" title="How to use this app" detail="3 easy steps" onClick={() => setSheet('help')} />
+                    {(canInstall || ios) && (
+                        <ListRow
+                            icon="download"
+                            tone="gold"
+                            title="Install the app"
+                            detail="Put it on your home screen"
+                            onClick={ios ? () => setSheet('ios') : install}
+                        />
+                    )}
                     <ListRow icon="out" tone="red" title="Log out" detail="Only on this phone" onClick={logOut} />
                 </Box>
             </Body>
+            {sheet === 'help' && <HelpSheet onClose={() => setSheet(null)} />}
+            {sheet === 'ios' && <IosInstallSheet onClose={() => setSheet(null)} />}
         </Layout>
     )
 }
