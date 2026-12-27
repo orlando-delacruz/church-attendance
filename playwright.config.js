@@ -7,7 +7,7 @@ export default defineConfig({
     workers: 6,
     timeout: 60_000,
     expect: { timeout: 7_000 },
-    use: { baseURL: APP, serviceWorkers: 'block', viewport: { width: 1280, height: 850 } },
+    use: { actionTimeout: 15_000, baseURL: APP, serviceWorkers: 'block', viewport: { width: 1280, height: 850 } },
     webServer: {
         // Built with a fake backend address, so tests can never reach the live database.
         command: `npx vite build --outDir dist-e2e --emptyOutDir && npx vite preview --outDir dist-e2e --port ${new URL(APP).port} --strictPort --host 127.0.0.1`,

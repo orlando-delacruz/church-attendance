@@ -1,98 +1,84 @@
-// src/pages/LoginPage/LoginPage.jsx
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Icon } from '@iconify/react'
 import useAuthStore from '../../stores/authStore'
-import { LoadingSpinner } from '../../components/loading/loading'
+import Logo from '../../components/Logo'
+import Scene from '../../components/Scene'
+import Button from '../../components/ui/Button'
+import Icon from '../../components/ui/Icon'
+import TextField from '../../components/ui/TextField'
 import * as S from './LoginPage.styled'
-import logo from '../../assets/logo.png'
+
+const message = (error) =>
+    /invalid login credentials/i.test(error)
+        ? 'Wrong email or password. Please try again.'
+        : 'Could not log in. Check your internet and try again.'
 
 function LoginPage({ user }) {
-  const navigate = useNavigate()
-  const { login, loading, error } = useAuthStore()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [focusedField, setFocusedField] = useState(null)
+    const navigate = useNavigate()
+    const { login, loading, error } = useAuthStore()
+    const [email, setEmail] = useState('')
+    const [password, setPassword] = useState('')
 
-  useEffect(() => {
-    if (user) {
-      navigate('/dashboard')
+    useEffect(() => {
+        if (user) navigate('/dashboard')
+    }, [navigate, user])
+
+    const handleLogin = async (e) => {
+        e.preventDefault()
+        if (await login(email, password)) navigate('/dashboard')
     }
-  }, [navigate, user])
 
-  const handleLogin = async (e) => {
-    e.preventDefault()
-    const success = await login(email, password)
-    if (success) {
-      navigate('/dashboard')
-    }
-  }
-
-  return (
-    <S.Container>
-      <S.Card>
-        <S.Header>
-          <S.LogoWrapper>
-            <S.Logo src={logo} alt="Attendance Tracker Logo" />
-          </S.LogoWrapper>
-          <S.TitleGroup>
-            <S.Title>Attendance Tracker</S.Title>
-            <S.Subtitle>Sabbath School</S.Subtitle>
-          </S.TitleGroup>
-        </S.Header>
-
-        {loading ? (
-          <S.LoadingWrapper>
-            <LoadingSpinner size={50} color="#F9A825" />
-          </S.LoadingWrapper>
-        ) : (
-          <S.Form onSubmit={handleLogin}>
-            <S.FieldsWrapper>
-              <S.FormGroup>
-                <S.Label htmlFor="email">Username</S.Label>
-                <S.InputWrapper $focused={focusedField === 'email'}>
-                  <Icon icon="mdi:account-outline" width={20} height={20} color="#F9A825" />
-                  <S.Input
-                    id="email"
-                    type="email"
-                    placeholder="Enter your username..."
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    onFocus={() => setFocusedField('email')}
-                    onBlur={() => setFocusedField(null)}
-                    required
-                  />
-                </S.InputWrapper>
-              </S.FormGroup>
-
-              <S.FormGroup>
-                <S.Label htmlFor="password">Password</S.Label>
-                <S.InputWrapper $focused={focusedField === 'password'}>
-                  <Icon icon="mdi:lock-outline" width={20} height={20} color="#F9A825" />
-                  <S.Input
-                    id="password"
-                    type="password"
-                    placeholder="Enter your password..."
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onFocus={() => setFocusedField('password')}
-                    onBlur={() => setFocusedField(null)}
-                    required
-                  />
-                </S.InputWrapper>
-              </S.FormGroup>
-            </S.FieldsWrapper>
-
-            {error && <S.ErrorText>{error}</S.ErrorText>}
-
-            <S.LoginButton type="submit" disabled={loading}>
-              Login
-            </S.LoginButton>
-          </S.Form>
-        )}
-      </S.Card>
-    </S.Container>
-  )
+    return (
+        <S.Container>
+            <S.Art $short={Boolean(error)}>
+                <Scene />
+            </S.Art>
+            <S.Panel>
+                <S.Form onSubmit={handleLogin}>
+                    <S.Badge>
+                        <Logo size={100} />
+                    </S.Badge>
+                    <S.Title>
+                        <h1>Welcome!</h1>
+                        <p>Sabbath School Attendance</p>
+                    </S.Title>
+                    {error && (
+                        <S.Alert role="alert">
+                            <Icon name="alert" />
+                            {message(error)}
+                        </S.Alert>
+                    )}
+                    <TextField
+                        label="Email"
+                        icon="mail"
+                        type="email"
+                        name="email"
+                        autoComplete="username"
+                        placeholder="Your email"
+                        error={Boolean(error)}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                    />
+                    <TextField
+                        label="Password"
+                        icon="lock"
+                        type="password"
+                        name="password"
+                        autoComplete="current-password"
+                        placeholder="Your password"
+                        error={Boolean(error)}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                    />
+                    <Button type="submit" block disabled={loading}>
+                        {loading ? 'Logging in…' : 'Log in'}
+                    </Button>
+                </S.Form>
+            </S.Panel>
+        </S.Container>
+    )
 }
 
 export default LoginPage

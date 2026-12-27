@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { createBrowserRouter, RouterProvider, Routes, Route } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import LoginPage from './pages/LoginPage'
@@ -8,6 +8,9 @@ import MembersPage from './pages/MembersPage'
 import HistoryPage from './pages/HistoryPage'
 import HistoryDetailPage from './pages/HistoryDetailPage'
 import FamilyPage from './pages/FamilyPage'
+import AccountPage from './pages/AccountPage'
+import { UserContext } from './context/UserContext'
+import Skeleton from './components/ui/Skeleton'
 import InstallPrompt from './components/InstallPrompt'  // ← dagdag
 
 function ProtectedRoute({ user, children }) {
@@ -17,8 +20,6 @@ function ProtectedRoute({ user, children }) {
   }
   return children
 }
-
-const UserContext = createContext(null)
 
 function AppRoutes() {
   const user = useContext(UserContext)
@@ -58,6 +59,11 @@ function AppRoutes() {
             <HistoryDetailPage />
           </ProtectedRoute>
         } />
+        <Route path="/account" element={
+          <ProtectedRoute user={user}>
+            <AccountPage />
+          </ProtectedRoute>
+        } />
         <Route path="*" element={
           <ProtectedRoute user={user}>
             <DashboardPage />
@@ -90,7 +96,7 @@ function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  if (loading) return <div>Loading...</div>
+  if (loading) return <div style={{ padding: 16 }}><Skeleton /></div>
 
   return (
     <UserContext.Provider value={user}>

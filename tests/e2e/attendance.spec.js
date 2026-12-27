@@ -71,7 +71,7 @@ test.describe('with today already saved', () => {
         await page.click('.swal2-confirm')
         await expect(totals(page)).toContainText(/Total:\s*6/)
 
-        await goTo(page, 'Members')
+        await goTo(page, 'People')
         await expect(popup(page)).toContainText('Discard')
         await page.click('.swal2-cancel')
 
@@ -120,7 +120,7 @@ test('leaving with unsaved ticks asks first', async ({ page, db }) => {
     await openAttendance(page)
     await page.click('text=Ana Santos')
 
-    await goTo(page, 'Members')
+    await goTo(page, 'People')
     await expect(popup(page)).toContainText('Discard')
     await page.click('.swal2-cancel')
     await expect(page).toHaveURL(/\/attendance\/take$/)
@@ -130,7 +130,8 @@ test('leaving with unsaved ticks asks first', async ({ page, db }) => {
     await expect(popup(page)).toContainText('Discard')
     await page.click('.swal2-cancel')
 
-    await page.click('text="Logout"')
+    // Logout now lives on Account, so leaving for it asks first.
+    await goTo(page, 'Account')
     await expect(popup(page)).toContainText('Discard')
     await page.click('.swal2-cancel')
     expect(db.log.some((l) => l.includes('logout'))).toBe(false)
@@ -142,14 +143,14 @@ test('leaving with unsaved ticks asks first', async ({ page, db }) => {
     })
     expect(blocked).toBe(true)
 
-    await goTo(page, 'Members')
+    await goTo(page, 'People')
     await page.click('.swal2-confirm')
     await expect(page).toHaveURL(/\/members$/)
 
     await goTo(page, 'Attendance')
     await page.getByText('Ana Santos').click()
     await page.getByText('Ana Santos').click()
-    await goTo(page, 'Members')
+    await goTo(page, 'People')
     await expect(page).toHaveURL(/\/members$/)
     await expect(popup(page)).toHaveCount(0)
 })

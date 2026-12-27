@@ -8,7 +8,7 @@ const popupGone = (page) => expect(popup(page)).toHaveCount(0)
 
 test('members: validation, duplicates, errors and editing', async ({ page, db }) => {
     await logIn(page)
-    await goTo(page, 'Members')
+    await goTo(page, 'People')
     await page.getByText('Ana Santos').waitFor()
 
     await page.click('text="Add Family"')
@@ -58,7 +58,7 @@ test('members: validation, duplicates, errors and editing', async ({ page, db })
 
 test('families: no double add, and failures are shown', async ({ page, db }) => {
     await logIn(page)
-    await goTo(page, 'Families')
+    await page.goto('/families')
     await page.getByText('Santos', { exact: true }).waitFor()
 
     db.delay = (method) => (method === 'POST' ? 600 : 0)

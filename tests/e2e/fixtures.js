@@ -138,14 +138,18 @@ export async function mockBackend(context, db) {
 
 export async function logIn(page) {
     await page.goto('/login')
-    await page.fill('#email', 'leader@example.test')
-    await page.fill('#password', 'good-pass')
+    await page.getByLabel('Email').fill('leader@example.test')
+    await page.getByLabel('Password', { exact: true }).fill('good-pass')
     await page.click('button[type=submit]')
     await page.waitForURL('**/dashboard')
 }
 
 // Page helpers. These are the only places that depend on the screen design.
-export const goTo = (page, label) => page.click(`nav >> text="${label}"`)
+export const goTo = (page, label) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label }).click()
+export const logOut = async (page) => {
+    await goTo(page, 'Account')
+    await page.getByRole('button', { name: /Log out/ }).click()
+}
 export const popup = (page) => page.locator('.swal2-popup:visible')
 export const totals = (page) => page.locator('text=/Total:/').locator('xpath=../..')
 export const attendanceTitle = (page) => page.locator('text=/^(New|Update) Attendance$/')
