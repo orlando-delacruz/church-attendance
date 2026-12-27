@@ -51,16 +51,19 @@ PWA files: `public/sw.js`, `public/manifest.json`, `index.html`.
 
 ## Data model
 
-Inferred from the queries. The repo has no schema, migrations or RLS policies, so check Supabase before relying on any of this.
+Checked against the live database on 2026-12-27. All IDs are `uuid`.
 
 | Table | Columns used |
 | --- | --- |
 | `families` | `id`, `family_name` |
 | `members` | `id`, `family_id`, `name`, `category` (`Youth`, `Adult`, `Children`) |
-| `attendance_sessions` | `id`, `date` (`yyyy-MM-dd`, meant to be one per date; duplicates can exist, the app uses the fullest) |
-| `attendance_records` | `session_id`, `member_id`, `present` |
+| `attendance_sessions` | `id`, `date` (unique) |
+| `attendance_records` | `session_id`, `member_id`, `present` (unique per session and member) |
 
-The UI says deleting a family removes its members. Database cascades and RLS are not verified.
+Deleting a family deletes its members; deleting a member or session deletes its records.
+Only logged-in accounts can read or change data, and public sign-up is off.
+`save_attendance(p_date, p_present_ids)` saves a date all at once (the app does not call it yet).
+Database changes are in `supabase/migrations/`, the undo script in `supabase/rollback/`.
 
 ## Conventions
 
@@ -80,8 +83,7 @@ The UI says deleting a family removes its members. Database cascades and RLS are
 
 Do not fix these unless asked. Remove an entry once it is fixed.
 
-1. `saveAttendance` deletes the date's records, then inserts new ones, with no transaction. A failed insert loses that date's attendance until it is saved again. Needs a database function.
-2. Nothing in the database is known to stop two devices creating two sessions for one date. The app uses the fullest one, so Edit on an older duplicate may open the other.
-3. `npm audit` reports vulnerable packages.
+1. `saveAttendance` still deletes then inserts from the app. The database function that fixes this exists; the app must be changed to call it.
+2. `npm audit` reports vulnerable packages.
 
 Details: `docs/review/`.

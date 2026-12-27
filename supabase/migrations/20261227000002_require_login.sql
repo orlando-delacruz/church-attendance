@@ -1,3 +1,4 @@
+-- Applied to the live database on 2026-12-27; sign-up was turned off the same day.
 -- Before: anyone with the app's public key could read, change and delete everything without logging in.
 -- After: only a logged-in account can. Turn off "Allow new users to sign up" too.
 begin;

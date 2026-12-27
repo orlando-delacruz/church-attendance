@@ -1,3 +1,4 @@
+-- Applied to the live database on 2026-12-27.
 -- Saves one date's attendance completely or not at all. Sending it twice gives the same result.
 -- security invoker: the caller's own access rules still apply.
 create or replace function public.save_attendance(p_date date, p_present_ids uuid[])
