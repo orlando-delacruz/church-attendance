@@ -1,6 +1,6 @@
 # App redesign: implementation plan
 
-Status: all phases are built on `redesign/app-ui`, except the release steps of Phase 8 (preview link, your phone test, merge).
+Status: released to production (release/v2.0.0). Still to do: a test on a real phone.
 
 Differences from the plan:
 - The notch spacing moved from Phase 1 to Phase 2.

@@ -1,6 +1,6 @@
 # Plan: Offline mode
 
-Status: all phases are built and tested on `feature/offline`, except the release steps (preview link, phone test, merge). The database update is live.
+Status: released to production with `vercel --prod` (release/v2.0.0). Still to do: a test on a real phone.
 
 Differences from the plan:
 - `save_attendance` takes the date and the present IDs only.
