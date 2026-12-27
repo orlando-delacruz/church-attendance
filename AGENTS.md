@@ -48,6 +48,8 @@ Shared code, all under `src/`:
 | Colors, fonts, popup styles | `themes/themes.js`, `themes/GlobalStyle.js` |
 | App entry, QueryClient, shared error popup, service worker | `main.jsx` |
 
+`api/keep-alive.js` runs daily by Vercel Cron (`vercel.json`) so the free Supabase project is not paused.
+
 PWA files: `public/sw.js`, `public/manifest.json`, `index.html`.
 
 ## Offline (how data flows)

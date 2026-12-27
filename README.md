@@ -54,6 +54,8 @@ The database needs the `families`, `members`, `attendance_sessions` and `attenda
 
 Import the repo into Vercel and set the two environment variables above. `vercel.json` sends every path to `index.html` so page refreshes work.
 
+On the free Supabase plan a project is paused after about a week without use. `vercel.json` runs `api/keep-alive.js` once a day to prevent that. If it is ever paused, press Restore in the Supabase dashboard.
+
 ## For AI agents
 
 Read [AGENTS.md](AGENTS.md) first. It maps each screen to its files and lists known issues.
