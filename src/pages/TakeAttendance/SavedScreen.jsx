@@ -1,0 +1,31 @@
+import { useEffect, useRef } from 'react'
+import Button from '../../components/ui/Button'
+import GroupTiles from '../../components/ui/GroupTiles'
+import Icon from '../../components/ui/Icon'
+import * as S from './TakeAttendancePage.styled'
+
+function SavedScreen({ totals, when, onDone }) {
+    const heading = useRef(null)
+    // Move focus here so screen readers announce the result.
+    useEffect(() => heading.current.focus(), [])
+
+    return (
+        <S.Saved>
+            <S.Tick>
+                <Icon name="check" size={70} stroke={2.8} />
+            </S.Tick>
+            <div>
+                <h1 ref={heading} tabIndex={-1}>Saved!</h1>
+                <p>
+                    {totals.total} {totals.total === 1 ? 'person' : 'people'} came {when}
+                </p>
+            </div>
+            <S.SavedTiles>
+                <GroupTiles totals={totals} />
+            </S.SavedTiles>
+            <Button variant="accent" block onClick={onDone}>Done</Button>
+        </S.Saved>
+    )
+}
+
+export default SavedScreen

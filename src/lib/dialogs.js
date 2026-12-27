@@ -2,6 +2,7 @@ import Swal from 'sweetalert2'
 
 // An open BottomSheet covers the whole page, so a question or error must be drawn inside it.
 const openSheet = () => document.querySelector('dialog[open]') || document.body
+const position = () => (window.innerWidth < 768 ? 'bottom' : 'center')
 
 export const showError = (error) =>
     Swal.fire({
@@ -16,14 +17,15 @@ export const confirmDiscard = async () => {
     const { isConfirmed } = await Swal.fire({
         target: openSheet(),
         icon: 'warning',
-        title: 'Discard unsaved attendance?',
-        text: 'Your changes have not been saved.',
+        title: 'You have not saved yet',
+        text: 'If you leave now, your marks will be lost.',
+        position: position(),
         showCancelButton: true,
         confirmButtonColor: '#B3261E',
         cancelButtonColor: '#4F625B',
-        confirmButtonText: 'Discard',
+        confirmButtonText: 'Leave without saving',
         focusCancel: true,
-        cancelButtonText: 'Stay',
+        cancelButtonText: 'Stay here',
     })
     return isConfirmed
 }
@@ -41,6 +43,7 @@ export const confirmDuplicateFamily = async (name, families, ownId) => {
         icon: 'warning',
         title: 'Family name already exists',
         text: `There is already a "${name.trim()}" family.`,
+        position: position(),
         showCancelButton: true,
         confirmButtonColor: '#004B3C',
         cancelButtonColor: '#4F625B',
@@ -66,6 +69,7 @@ export const confirmDelete = async (title, text) => {
         icon: 'warning',
         title,
         text,
+        position: position(),
         showCancelButton: true,
         focusCancel: true,
         confirmButtonColor: '#B3261E',

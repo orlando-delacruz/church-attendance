@@ -151,9 +151,27 @@ export const logOut = async (page) => {
     await page.getByRole('button', { name: /Log out/ }).click()
 }
 export const popup = (page) => page.locator('.swal2-popup:visible')
-export const totals = (page) => page.locator('text=/Total:/').locator('xpath=../..')
-export const attendanceTitle = (page) => page.locator('text=/^(New|Update) Attendance$/')
-export const saveButton = (page) => page.locator('button', { hasText: /^\s*(Submit|Update|Saving\.\.\.)$/ })
+export const count = (page) => page.getByTestId('present-count')
+export const dateButton = (page) => page.getByRole('button', { name: /Change$/ })
+export const saveButton = (page) => page.getByRole('button', { name: /Save attendance|Saving/ })
+export const person = (page, name) => page.getByRole('checkbox', { name: new RegExp(name) })
+export const tap = (page, name) => page.locator('label', { hasText: name }).click()
+
+export const dateAt = (offset) => {
+    const d = new Date()
+    d.setDate(d.getDate() + offset)
+    return d
+}
+
+// Opens the calendar and taps the day that is `offset` days from today.
+export async function pickDate(page, offset) {
+    await dateButton(page).click()
+    const sheet = page.getByRole('dialog', { name: 'Pick a date' })
+    const target = dateAt(offset)
+    const month = (d) => d.getFullYear() * 12 + d.getMonth()
+    for (let i = month(new Date()) - month(target); i > 0; i--) await sheet.getByRole('button', { name: /previous month/i }).click()
+    await sheet.locator(`.react-datepicker__day--0${String(target.getDate()).padStart(2, '0')}:not(.react-datepicker__day--outside-month)`).click()
+}
 
 export const test = base.extend({
     db: async ({}, use) => { await use(createDb()) }, // eslint-disable-line no-empty-pattern
