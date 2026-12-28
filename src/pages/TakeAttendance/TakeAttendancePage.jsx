@@ -312,7 +312,6 @@ function TakeAttendancePage() {
                   <FamilyCard
                     key={id}
                     name={name}
-                    detail={`${count} of ${ids.length}`}
                     action={
                       <S.AllHere type="button" $full={full} onClick={() => toggleFamily(family)}>
                         {full ? "Clear" : "All here"}
