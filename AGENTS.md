@@ -28,6 +28,7 @@ Pages are in `src/pages/<Folder>/`, each with an `index.js` re-export. Routes an
 | `/attendance/take` (`?date=yyyy-MM-dd`, `?group=` id or `none`) | `TakeAttendance/`: page, `FolderList` (used once a group exists), `CalendarSheet`, `SavedScreen` | `services/attendanceService.js`, `groupsService.js` | `members`, `groups`, `today-session` + date, `all-sessions` (calendar) |
 | `/members` (People) | `MembersPage/`: page, `PeopleTable` (900px and wider), `PersonSheet`, `FamilySheet` | `services/membersService.js` | `families`, `groups` |
 | `/groups`, `/groups/:groupId` (under People; `none` = no group) | `GroupsPage/`: page, `GroupView`, `GroupSheet`, `PositionSheet`, `ChooseSheet` | `services/groupsService.js` | `groups` |
+| `/categories` (under People) | `CategoriesPage/`: page, `CategorySheet`, `MoveSheet` | `services/categoriesService.js` | `categories` |
 | `/history` | `HistoryPage/` | `services/historyService.js` | `all-sessions` |
 | `/history/:sessionId` (the date) | `HistoryDetailPage/`: page, `ByGroup` | `services/historyService.js` | `session-detail` + id |
 | `/account` | `AccountPage/`: page, `SyncCard`, `HelpSheets` | `context/UserContext.js`, `lib/offline/` | none |
@@ -38,7 +39,8 @@ Shared code, all under `src/`:
 | --- | --- |
 | Bottom bar (phone) and side bar (wide) | `components/layout/Layout.jsx` |
 | Green page header, body, grid, card | `components/layout/Page.jsx`, `Page.styled.js` |
-| Families / Groups switch | `components/PeopleTabs.jsx` |
+| Families / Groups / Categories switch | `components/PeopleTabs.jsx` |
+| Category colors, icons, defaults; the list in screens | `lib/categories.js`, `lib/useCategories.js` |
 | Save mutation with the success popup | `lib/useSave.js` |
 | Shrinking a chosen photo | `lib/photo.js` |
 | Buttons, fields, chips, tiles, rows, sheets, empty and loading states, icons | `components/ui/` |
@@ -48,7 +50,7 @@ Shared code, all under `src/`:
 | Unsaved attendance warning | `lib/useUnsavedGuard.js` |
 | PDF reports (loaded only on export) | `lib/pdf.js`, `HistoryPage/ExportSheet.jsx` |
 | Install offer and banner | `lib/install.js`, `components/InstallPrompt.jsx` |
-| Group names, icons, colors; dates and totals | `lib/groups.js`, `lib/format.js` |
+| Dates and totals | `lib/format.js` |
 | Colors, fonts, popup styles | `themes/themes.js`, `themes/GlobalStyle.js` |
 | App entry, QueryClient, shared error popup, service worker | `main.jsx` |
 
@@ -76,12 +78,13 @@ Screens never call Supabase for data. They call `services/*`, which use `lib/off
 
 ## Data model
 
-The first four tables were checked against the live database on 2026-12-27. The group tables are from `20261228000001_groups.sql`, **not yet run on the live database**; remove this note once it is. All IDs are `uuid`.
+The first four tables were checked against the live database on 2026-12-27. The group and category tables are from `20261228000001_groups.sql` and `20261229000001_categories.sql`, **not yet run on the live database**; remove this note once it is. All IDs are `uuid` except `categories.id`.
 
 | Table | Columns used |
 | --- | --- |
 | `families` | `id`, `family_name` |
-| `members` | `id`, `family_id`, `name`, `category` (`Youth`, `Adult`, `Children`), `group_id` (may be empty) |
+| `members` | `id`, `family_id`, `name`, `category` (a `categories.id`), `group_id` (may be empty) |
+| `categories` | `id` (text; the first three are `Adult`, `Youth`, `Children`), `name`, `plural`, `color`, `icon`, `sort` |
 | `groups` | `id`, `name`, `photo_version` |
 | `group_photos` | `group_id`, `data` |
 | `positions` | `id`, `group_id`, `name` |
@@ -91,7 +94,7 @@ The first four tables were checked against the live database on 2026-12-27. The 
 
 Deleting a family deletes its members; deleting a member or session deletes its records.
 Deleting a group deletes its positions and photo; its people stay without a group. Changing a person's group removes their positions in the old one (a trigger).
-The app calls `save_position`, `set_group_members` and `save_group_photo`. Reports use the group a person is in now.
+The app calls `save_position`, `set_group_members`, `save_group_photo`, `delete_category` and `sort_categories`. Reports use the group a person is in now.
 Only logged-in accounts can read or change data, and public sign-up is off.
 The app saves a date with `save_attendance(p_date, p_present_ids)`, all at once.
 Database changes are in `supabase/migrations/`, the undo script in `supabase/rollback/`.
@@ -106,12 +109,12 @@ Database changes are in `supabase/migrations/`, the undo script in `supabase/rol
 - The router is a data router; the unsaved warning needs it.
 - `index.html` shows a splash and repairs a failed load (clears stored files, never IndexedDB); `ErrorBoundary` catches drawing errors. `vercel.json` must not rewrite `/assets/`.
 - Lists are A to Z by family, then name. Group folders are A to Z by name.
-- On screen, "Category" is Adult / Youth / Child and "Group" is a named group.
+- On screen, "Category" is the user's list (Adult, Youth, Child, ...) and "Group" is a named group.
 - `public/sw.js` stores the whole release at install; `vite.config.js` gives it the file list. Network first with a 3 second limit for pages, stored copy for hashed `/assets/`.
 - The logged-in user is remembered in `lib/session.js` so the app opens offline. Only `SIGNED_OUT` logs out.
 - `lib/supabase.js` limits data requests to 10 seconds and fails those without a login, instead of letting RLS return empty lists.
 - Parse stored dates as `new Date(date + 'T00:00:00')` to avoid time zone shifts.
-- All app text is simple English. The database value `Children` shows as "Child" for one person.
+- All app text is simple English. The category id `Children` shows as "Child" for one person.
 - `tests/e2e/quality.spec.js` checks every screen: 13 px minimum text, 44 px targets, contrast, names.
 - Indentation and quote style differ between files. Match the file you are editing.
 

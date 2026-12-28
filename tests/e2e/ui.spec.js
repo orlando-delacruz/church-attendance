@@ -1,6 +1,6 @@
 // The shared pieces, by touch and by keyboard.
 import { createServer } from 'vite'
-import { test, expect } from './fixtures.js'
+import { API, test, expect } from './fixtures.js'
 
 test.describe.configure({ mode: 'serial' })
 test.use({ viewport: { width: 360, height: 740 } })
@@ -9,6 +9,8 @@ let server
 const PAGE = 'http://127.0.0.1:4331/tests/ui/gallery.html'
 
 test.beforeAll(async () => {
+    // The pieces read categories through the data code, which needs an address; it is never called here.
+    Object.assign(process.env, { VITE_SUPABASE_URL: API, VITE_SUPABASE_ANON_KEY: 'test-key' })
     server = await createServer({ server: { port: 4331, strictPort: true, host: '127.0.0.1' } })
     await server.listen()
 })

@@ -39,14 +39,14 @@ const table = (doc, options) => {
     return doc.lastAutoTable.finalY
 }
 
-const summary = (doc, label, totals) => {
+const summary = (doc, label, totals, categories) => {
     heading(doc, label, 42)
     return table(doc, {
         startY: 46,
         theme: 'grid',
         headStyles: { fillColor: GOLD, textColor: 20, fontStyle: 'bold' },
         head: [['Group', 'Present']],
-        body: [['Youth', totals.youth], ['Adult', totals.adult], ['Children', totals.children], ['Total', totals.total]],
+        body: [...categories.map((c) => [c.plural, totals.by[c.id] ?? 0]), ['Total', totals.total]],
     })
 }
 
@@ -64,19 +64,20 @@ const save = (doc, name) => {
 const generated = () => `Generated: ${new Date().toLocaleString('en-US')}`
 
 // sessions: newest first, already limited to the chosen dates and group.
-export function exportHistory(sessions, from, to, group) {
+export function exportHistory(sessions, categories, from, to, group) {
     const period = from || to ? `${from ? formatDate(from) : 'Start'} to ${to ? formatDate(to) : 'today'}` : 'All dates'
     const doc = report('Attendance History Report', [`Period: ${period}${group ? `, group: ${group}` : ''}`, generated()])
     const rows = sessions.map((s) => ({ date: s.date, ...sessionTotals(s) }))
-    const sum = (key) => rows.reduce((total, row) => total + row[key], 0)
+    const sum = (of) => rows.reduce((total, row) => total + of(row), 0)
     const y = summary(doc, 'Overall summary', {
-        total: sum('total'), youth: sum('youth'), adult: sum('adult'), children: sum('children'),
-    })
+        total: sum((r) => r.total),
+        by: Object.fromEntries(categories.map((c) => [c.id, sum((r) => r.by[c.id] ?? 0)])),
+    }, categories)
     heading(doc, 'Each date', y + 12)
     table(doc, {
         startY: y + 16,
-        head: [['Date', 'Youth', 'Adult', 'Children', 'Total']],
-        body: rows.map((r) => [formatDate(r.date), r.youth, r.adult, r.children, r.total]),
+        head: [['Date', ...categories.map((c) => c.plural), 'Total']],
+        body: rows.map((r) => [formatDate(r.date), ...categories.map((c) => r.by[c.id] ?? 0), r.total]),
     })
     const part = group ? `-${group.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''
     save(doc, from && to ? `attendance${part}-${from}-to-${to}.pdf` : `attendance${part}-all.pdf`)
@@ -92,9 +93,9 @@ const groupTable = (doc, y, tallies) => {
 }
 
 // sections: [{ title, people: [{ name, category }] }]; tallies: [{ name, here, all }]
-export function exportDate(date, totals, sections, tallies = []) {
+export function exportDate(date, totals, categories, sections, tallies = []) {
     const doc = report('Attendance Report', [`Date: ${formatDate(date)}`, generated()])
-    let y = summary(doc, 'Summary', totals)
+    let y = summary(doc, 'Summary', totals, categories)
     if (tallies.length) y = groupTable(doc, y + 12, tallies)
     heading(doc, 'Who was present', y + 12)
     y += 10
@@ -102,7 +103,7 @@ export function exportDate(date, totals, sections, tallies = []) {
         y = table(doc, {
             startY: y + 6,
             head: [[{ content: section.title, colSpan: 2 }]],
-            body: section.people.map((p) => [p.name, p.category]),
+            body: section.people.map((p) => [p.name, categories.find((c) => c.id === p.category)?.name ?? '']),
             columnStyles: { 1: { cellWidth: 40 } },
         })
     }

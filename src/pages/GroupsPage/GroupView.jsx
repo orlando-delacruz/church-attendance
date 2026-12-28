@@ -2,18 +2,19 @@ import { GroupBanner } from '../../components/ui/GroupPhoto'
 import Icon from '../../components/ui/Icon'
 import { IconTile } from '../../components/ui/ListRow'
 import PersonAvatar from '../../components/ui/PersonAvatar'
-import { GROUPS } from '../../lib/groups'
+import { useCategories } from '../../lib/useCategories'
 import * as S from './GroupsPage.styled'
 
 export function PeopleList({ people }) {
+    const { of } = useCategories()
     return people.map((person) => {
-        const category = GROUPS[person.category] || GROUPS.Adult
+        const category = of(person.category)
         return (
             <S.Person key={person.id} $color={category.color}>
                 <PersonAvatar name={person.name} category={person.category} />
                 <span>
                     <b>{person.name}</b>
-                    <small>{category.one}</small>
+                    <small>{category.name}</small>
                 </span>
             </S.Person>
         )

@@ -8,6 +8,7 @@ A web app for tracking Sabbath School attendance. It can be installed on a phone
 - **Home**: take today's attendance, see the last totals by group and earlier dates.
 - **Take attendance**: tap each name, or "All here" for a family. With groups, each group is a folder that is opened and marked, then everything is saved at once. Pick an earlier date from the calendar to change it.
 - **People**: add, edit and delete people and families, with search and category filters.
+- **Categories**: add, edit, reorder and delete categories (such as Juniors), each with a color and icon. Deleting one moves its people to another.
 - **Groups**: add, edit and delete groups, give each a photo, choose its people, and set positions (such as Secretary) and who holds them.
 - **History**: a chart and list of saved dates, who was present, how many per group, editing, deleting and PDF export for all groups or one.
 - **Account**: what is still waiting to be sent, a short guide, installing the app, and logging out.

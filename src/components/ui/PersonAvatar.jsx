@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { GROUPS } from '../../lib/groups'
+import { useCategories } from '../../lib/useCategories'
 
 const Circle = styled.span`
     display: flex;
@@ -18,7 +18,7 @@ const initials = (name) =>
     name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
 
 function PersonAvatar({ name, category, present = false }) {
-    const group = GROUPS[category] || GROUPS.Adult
+    const group = useCategories().of(category)
 
     return (
         <Circle aria-hidden="true" $present={present} $soft={group.soft} $color={group.color}>

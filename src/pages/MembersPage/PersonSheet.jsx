@@ -1,15 +1,17 @@
 import { useState } from 'react'
+import { useCategories } from '../../lib/useCategories'
 import BottomSheet from '../../components/ui/BottomSheet'
 import Button from '../../components/ui/Button'
-import GroupChips from '../../components/ui/GroupChips'
+import CategoryChips from '../../components/ui/CategoryChips'
 import SelectField from '../../components/ui/SelectField'
 import TextField from '../../components/ui/TextField'
 
 // Add a person, or edit one when `member` is given.
 function PersonSheet({ member, families, groups, busy, onSave, onDelete, onClose }) {
+    const { list: categories } = useCategories()
     const [name, setName] = useState(member?.name ?? '')
     const [familyId, setFamilyId] = useState(member?.family_id ?? '')
-    const [category, setCategory] = useState(member?.category ?? 'Adult')
+    const [category, setCategory] = useState(member?.category ?? categories[0].id)
     const [groupId, setGroupId] = useState(member?.group_id ?? '')
     const ready = name.trim() && familyId !== '' && !busy
 
@@ -39,7 +41,7 @@ function PersonSheet({ member, families, groups, busy, onSave, onDelete, onClose
                         ))}
                     </SelectField>
                 )}
-                <GroupChips filter={false} value={category} onChange={setCategory} />
+                <CategoryChips filter={false} value={category} onChange={setCategory} />
                 <Button type="submit" icon="check" block disabled={!ready}>Save</Button>
                 {member && (
                     <Button variant="dangerText" icon="trash" block onClick={onDelete}>Delete this person</Button>

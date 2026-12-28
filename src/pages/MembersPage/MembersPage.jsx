@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCategories } from '../../lib/useCategories'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Layout from '../../components/layout'
 import { PageHeader } from '../../components/layout/Page'
@@ -8,7 +9,7 @@ import PeopleTabs from '../../components/PeopleTabs'
 import BottomSheet from '../../components/ui/BottomSheet'
 import EmptyState from '../../components/ui/EmptyState'
 import FamilyCard from '../../components/ui/FamilyCard'
-import GroupChips from '../../components/ui/GroupChips'
+import CategoryChips from '../../components/ui/CategoryChips'
 import Icon from '../../components/ui/Icon'
 import ListRow from '../../components/ui/ListRow'
 import { Row } from '../../components/ui/ListRow.styled'
@@ -16,7 +17,6 @@ import PersonAvatar from '../../components/ui/PersonAvatar'
 import SearchField from '../../components/ui/SearchField'
 import Skeleton from '../../components/ui/Skeleton'
 import { confirmDelete, confirmDuplicate, confirmMove } from '../../lib/dialogs'
-import { GROUPS } from '../../lib/groups'
 import { useMedia } from '../../lib/useMedia'
 import { useSave } from '../../lib/useSave'
 import { getGroups } from '../../services/groupsService'
@@ -32,6 +32,7 @@ const byName = (a, b) => a.name.localeCompare(b.name)
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 function MembersPage() {
+    const { of: categoryOf } = useCategories()
     const queryClient = useQueryClient()
     const [search, setSearch] = useState('')
     const [filter, setFilter] = useState('All')
@@ -131,7 +132,7 @@ function MembersPage() {
                         <PeopleTabs current="Families" />
                         <S.Tools>
                             <SearchField label="Search a name" value={search} onChange={setSearch} />
-                            <GroupChips value={filter} onChange={setFilter} />
+                            <CategoryChips value={filter} onChange={setFilter} />
                         </S.Tools>
 
                         {families.length === 0 && (
@@ -162,7 +163,7 @@ function MembersPage() {
                                     >
                                         {people.length === 0 && <S.Note>No one in this family yet.</S.Note>}
                                         {people.map((member) => {
-                                            const group = GROUPS[member.category] || GROUPS.Adult
+                                            const group = categoryOf(member.category)
                                             return (
                                                 <Row type="button" key={member.id} onClick={() => setSheet({ type: 'person', member })}>
                                                     <PersonAvatar name={member.name} category={member.category} />
@@ -170,7 +171,7 @@ function MembersPage() {
                                                         <b>{member.name}</b>
                                                         <S.Group $color={group.color}>
                                                             <Icon name={group.icon} size={16} />
-                                                            {member.group ? `${group.one}, ${member.group}` : group.one}
+                                                            {member.group ? `${group.name}, ${member.group}` : group.name}
                                                         </S.Group>
                                                     </span>
                                                     <Icon name="right" size={20} />

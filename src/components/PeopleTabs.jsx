@@ -17,14 +17,15 @@ const Tab = styled(Link)`
     justify-content: center;
     min-height: 44px;
     border-radius: 14px;
+    font-size: 15px;
     background: ${({ $on, theme }) => ($on ? theme.primary : 'transparent')};
     color: ${({ $on, theme }) => ($on ? '#ffffff' : theme.primary)};
     font-weight: 700;
 `
 
-const TABS = [['Families', '/members'], ['Groups', '/groups']]
+const TABS = [['Families', '/members'], ['Groups', '/groups'], ['Categories', '/categories']]
 
-// The two ways to look at people.
+// The ways to look at people.
 function PeopleTabs({ current }) {
     return (
         <Tabs aria-label="Show people by">

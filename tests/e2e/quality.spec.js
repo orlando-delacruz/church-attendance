@@ -4,7 +4,7 @@ import { audit } from './audit.js'
 
 test.use({ db: async ({}, use) => { await use(createFullDb()) } }) // eslint-disable-line no-empty-pattern
 
-const SCREENS = ['/dashboard', '/attendance/take', '/members', '/groups', '/history', `/history/${day(-7)}`, '/account']
+const SCREENS = ['/dashboard', '/attendance/take', '/members', '/groups', '/categories', '/history', `/history/${day(-7)}`, '/account']
 const SHOTS = process.env.SHOTS
 
 for (const width of [360, 390, 768, 1280]) {

@@ -6,13 +6,17 @@ export const formatDate = (date) =>
         year: 'numeric',
     })
 
-export const countByGroup = (members) => {
-    const of = (category) => members.filter((m) => m?.category === category).length
-    return { total: members.length, adult: of('Adult'), youth: of('Youth'), children: of('Children') }
+// How many in all, and in each category by its id.
+export const countByCategory = (members) => {
+    const by = {}
+    for (const member of members) {
+        if (member) by[member.category] = (by[member.category] ?? 0) + 1
+    }
+    return { total: members.length, by }
 }
 
 export const sessionTotals = (session) =>
-    countByGroup((session.attendance_records || []).filter((r) => r.present).map((r) => r.members))
+    countByCategory((session.attendance_records || []).filter((r) => r.present).map((r) => r.members))
 
 // A date from the address bar: only a real yyyy-MM-dd that is not in the future.
 export const dateFromParam = (value) => {

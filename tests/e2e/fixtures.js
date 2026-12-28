@@ -1,5 +1,6 @@
 // A small in-memory stand-in for Supabase, shared by all tests.
 import { test as base, expect } from '@playwright/test'
+import { DEFAULT_CATEGORIES } from '../../src/lib/categories.js'
 
 export const APP = 'http://127.0.0.1:4329'
 export const API = 'http://127.0.0.1:54329'
@@ -29,6 +30,7 @@ export function createDb() {
     return {
         families, members, attendance_sessions: sessions, attendance_records: records,
         groups: [], positions: [], position_holders: [], group_photos: [],
+        categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
         log: [], nextId: 100,
         fail: () => null, // (method, table, url) => { status, message }
         delay: () => 0, // (method, table, url) => milliseconds
@@ -138,6 +140,21 @@ async function handle(route, db) {
         group.photo_version = body.p_data ? body.p_version : null
         db.group_photos = db.group_photos.filter((p) => p.group_id !== group.id)
         if (body.p_data) db.group_photos.push({ group_id: group.id, data: body.p_data })
+        return empty()
+    }
+    if (table === 'sort_categories') {
+        db.categories.forEach((c) => { if (body.p_ids.includes(c.id)) c.sort = body.p_ids.indexOf(c.id) + 1 })
+        return empty()
+    }
+    if (table === 'delete_category') {
+        if (!db.categories.some((c) => c.id === body.p_id)) return empty()
+        if (db.categories.length < 2) return json(400, { message: 'The last category cannot be deleted.' })
+        const people = db.members.filter((m) => m.category === body.p_id)
+        if (people.length && !db.categories.some((c) => c.id === body.p_move_to && c.id !== body.p_id)) {
+            return json(400, { message: 'Choose another category for these people.' })
+        }
+        people.forEach((m) => (m.category = body.p_move_to))
+        db.categories = db.categories.filter((c) => c.id !== body.p_id)
         return empty()
     }
     if (!Array.isArray(db[table])) return json(404, { message: 'no table' })

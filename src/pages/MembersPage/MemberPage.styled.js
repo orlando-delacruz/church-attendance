@@ -53,6 +53,7 @@ export const Tools = styled.div`
 
     @media (min-width: 900px) {
         flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
 
         > :first-child {
@@ -60,9 +61,9 @@ export const Tools = styled.div`
             max-width: 380px;
         }
 
+        /* Beside the search when they fit, otherwise on their own line. */
         > :last-child {
-            flex: none;
-            width: 430px;
+            flex: 1 1 430px;
         }
     }
 `

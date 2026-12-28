@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCategories } from '../../lib/useCategories'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import Layout from '../../components/layout'
@@ -7,8 +8,8 @@ import { Body, Grid } from '../../components/layout/Page.styled'
 import LoadError from '../../components/LoadError'
 import Button from '../../components/ui/Button'
 import FamilyCard from '../../components/ui/FamilyCard'
-import GroupChips from '../../components/ui/GroupChips'
-import GroupTiles from '../../components/ui/GroupTiles'
+import CategoryChips from '../../components/ui/CategoryChips'
+import CategoryTiles from '../../components/ui/CategoryTiles'
 import Icon from '../../components/ui/Icon'
 import PersonAvatar from '../../components/ui/PersonAvatar'
 import SearchField from '../../components/ui/SearchField'
@@ -16,7 +17,6 @@ import SelectField from '../../components/ui/SelectField'
 import Skeleton from '../../components/ui/Skeleton'
 import { confirmDelete, showError, showSuccess } from '../../lib/dialogs'
 import { cameText, formatDate, groupTallies, NO_GROUP, sessionTotals } from '../../lib/format'
-import { GROUPS } from '../../lib/groups'
 import ByGroup from './ByGroup'
 import { deleteSession, getSessionDetail } from '../../services/historyService'
 import * as S from './HistoryDetail.styled'
@@ -36,6 +36,7 @@ const byFamily = (people) => {
 }
 
 function HistoryDetailPage() {
+    const { list: categories, of: categoryOf } = useCategories()
     const navigate = useNavigate()
     const queryClient = useQueryClient()
     const { sessionId } = useParams()
@@ -92,7 +93,7 @@ function HistoryDetailPage() {
                     }))
                     .filter((s) => s.people.length)
                 : families.map((f) => ({ title: `Family: ${f.name}`, people: f.people }))
-            exportDate(session.date, totals, sections, tallies)
+            exportDate(session.date, totals, categories, sections, tallies)
         } catch (error) {
             showError(error)
         }
@@ -131,11 +132,11 @@ function HistoryDetailPage() {
                     <Skeleton rows={4} />
                 ) : (
                     <>
-                        <GroupTiles totals={totals} />
+                        <CategoryTiles totals={totals} />
                         {tallies.length > 0 && <ByGroup tallies={tallies} />}
                         <Button variant="soft" icon="download" onClick={savePdf}>Export PDF</Button>
                         <SearchField label="Search a name" value={search} onChange={setSearch} />
-                        <GroupChips value={filter} onChange={setFilter} />
+                        <CategoryChips value={filter} onChange={setFilter} />
                         {tallies.length > 0 && (
                             <SelectField label="Group" icon="folder" value={group} onChange={(e) => setGroup(e.target.value)}>
                                 <option value="">All groups</option>
@@ -149,7 +150,7 @@ function HistoryDetailPage() {
                             {families.map((family) => (
                                 <FamilyCard key={family.id} name={family.name}>
                                     {family.people.map((person) => {
-                                        const group = GROUPS[person.category] || GROUPS.Adult
+                                        const group = categoryOf(person.category)
                                         return (
                                             <S.Person key={person.id} $color={group.color}>
                                                 <PersonAvatar name={person.name} category={person.category} />
@@ -157,7 +158,7 @@ function HistoryDetailPage() {
                                                     <b>{person.name}</b>
                                                     <small>
                                                         <Icon name={group.icon} size={16} />
-                                                        {group.one}
+                                                        {group.name}
                                                     </small>
                                                 </span>
                                             </S.Person>

@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { GROUPS } from '../../lib/groups'
+import { useCategories } from '../../lib/useCategories'
 import Icon from './Icon'
 import PersonAvatar from './PersonAvatar'
 
@@ -67,7 +67,7 @@ const Box = styled.span`
 
 // A person with a checkbox. note: extra words after Adult / Youth / Child.
 function TickRow({ person, on, onChange, note }) {
-    const category = GROUPS[person.category] || GROUPS.Adult
+    const category = useCategories().of(person.category)
 
     return (
         <Person $on={on} $color={category.color}>
@@ -77,7 +77,7 @@ function TickRow({ person, on, onChange, note }) {
                 <b>{person.name}</b>
                 <small>
                     <Icon name={category.icon} size={16} />
-                    {note ? `${category.one}, ${note}` : category.one}
+                    {note ? `${category.name}, ${note}` : category.name}
                 </small>
             </span>
             <Box $on={on} aria-hidden="true">

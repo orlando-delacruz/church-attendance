@@ -1,12 +1,13 @@
 import { useState } from 'react'
+import { useCategories } from '../../lib/useCategories'
 import Icon from '../../components/ui/Icon'
 import PersonAvatar from '../../components/ui/PersonAvatar'
-import { GROUPS } from '../../lib/groups'
 import * as S from './PeopleTable.styled'
 
 // Computer layout: families on the left, the chosen family's people in a table.
 // shown: [{ family, people }] as filtered by the search and group buttons.
 function PeopleTable({ shown, onEditPerson, onEditFamily }) {
+    const { of: categoryOf } = useCategories()
     const [chosen, setChosen] = useState(null)
     // A search or filter can hide the chosen family; then everyone is listed.
     const current = shown.find(({ family }) => family.id === chosen)
@@ -64,7 +65,7 @@ function PeopleTable({ shown, onEditPerson, onEditFamily }) {
                         </thead>
                         <tbody>
                             {rows.map(({ person, family }) => {
-                                const category = GROUPS[person.category] || GROUPS.Adult
+                                const category = categoryOf(person.category)
                                 return (
                                     <tr key={person.id}>
                                         <td>
@@ -79,7 +80,7 @@ function PeopleTable({ shown, onEditPerson, onEditFamily }) {
                                         </td>
                                         <td className="group">{person.group ?? 'No group'}</td>
                                         <td>
-                                            <S.Tag $color={category.color} $soft={category.soft}>{category.one}</S.Tag>
+                                            <S.Tag $color={category.color} $soft={category.soft}>{category.name}</S.Tag>
                                         </td>
                                         <td>
                                             <S.Edit type="button" aria-label={`Edit ${person.name}`} onClick={() => onEditPerson(person)}>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCategories } from '../../lib/useCategories'
 import BottomSheet from '../../components/ui/BottomSheet'
 import Button from '../../components/ui/Button'
 import SelectField from '../../components/ui/SelectField'
@@ -7,6 +8,7 @@ import { groupTallies, NO_GROUP } from '../../lib/format'
 import * as S from './HistoryPage.styled'
 
 function ExportSheet({ sessions, onClose }) {
+    const { list: categories } = useCategories()
     const [from, setFrom] = useState('')
     const [to, setTo] = useState('')
     const [group, setGroup] = useState('')
@@ -21,7 +23,7 @@ function ExportSheet({ sessions, onClose }) {
     const save = async () => {
         try {
             const { exportHistory } = await import('../../lib/pdf')
-            exportHistory(chosen, from, to, group)
+            exportHistory(chosen, categories, from, to, group)
             onClose()
         } catch (error) {
             showError(error)

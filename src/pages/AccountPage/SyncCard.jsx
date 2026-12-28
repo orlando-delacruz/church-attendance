@@ -46,6 +46,8 @@ const OTHER = {
     deletePosition: 'Delete a position',
     setGroupMembers: 'People in a group',
     savePhoto: 'Group photo',
+    sortCategories: 'Category order',
+    deleteCategory: 'Delete a category',
 }
 
 const describe = (op) => {
@@ -54,6 +56,7 @@ const describe = (op) => {
     if (op.type === 'saveMember') return `Person: ${op.name}`
     if (op.type === 'saveFamily') return `Family: ${op.name}`
     if (op.type === 'saveGroup') return `Group: ${op.name}`
+    if (op.type === 'saveCategory') return `Category: ${op.name}`
     if (op.type === 'savePosition') return `Position: ${op.name}`
     return OTHER[op.type] ?? 'A change'
 }

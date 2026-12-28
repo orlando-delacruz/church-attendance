@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import Button from '../../components/ui/Button'
-import GroupTiles from '../../components/ui/GroupTiles'
+import CategoryTiles from '../../components/ui/CategoryTiles'
 import Icon from '../../components/ui/Icon'
 import * as S from './TakeAttendancePage.styled'
 
@@ -22,7 +22,7 @@ function SavedScreen({ totals, when, queued, onDone }) {
                 {queued && <p>Saved on this phone. It will be sent when there is internet.</p>}
             </div>
             <S.SavedTiles>
-                <GroupTiles totals={totals} />
+                <CategoryTiles totals={totals} />
             </S.SavedTiles>
             <Button variant="accent" block onClick={onDone}>Done</Button>
         </S.Saved>

@@ -8,7 +8,7 @@ import { Body, Grid } from "../../components/layout/Page.styled";
 import LoadError from "../../components/LoadError";
 import Button from "../../components/ui/Button";
 import FamilyCard from "../../components/ui/FamilyCard";
-import GroupChips from "../../components/ui/GroupChips";
+import CategoryChips from "../../components/ui/CategoryChips";
 import Icon from "../../components/ui/Icon";
 import TickRow from "../../components/ui/TickRow";
 import SearchField from "../../components/ui/SearchField";
@@ -20,7 +20,7 @@ import {
 } from "../../services/attendanceService";
 import { getGroups } from "../../services/groupsService";
 import { confirmDiscard } from "../../lib/dialogs";
-import { countByGroup, dateFromParam, formatDate } from "../../lib/format";
+import { countByCategory, dateFromParam, formatDate } from "../../lib/format";
 import { useUnsavedGuard } from "../../lib/useUnsavedGuard";
 import CalendarSheet from "./CalendarSheet";
 import FolderList from "./FolderList";
@@ -130,7 +130,7 @@ function TakeAttendancePage() {
       );
       setDraft(null);
       setSaved({
-        totals: countByGroup(members.filter((m) => variables.ids.includes(m.id))),
+        totals: countByCategory(members.filter((m) => variables.ids.includes(m.id))),
         date: variables.date,
         queued: result.queued,
       });
@@ -200,7 +200,7 @@ function TakeAttendancePage() {
   }, [members, search, filter]);
 
   const totals = useMemo(
-    () => countByGroup(members.filter((m) => presentIds.includes(m.id))),
+    () => countByCategory(members.filter((m) => presentIds.includes(m.id))),
     [presentIds, members]
   );
 
@@ -300,7 +300,7 @@ function TakeAttendancePage() {
               Tap a name if the person is here.
             </S.Hint>
             <SearchField label="Search a name" value={search} onChange={setSearch} />
-            <GroupChips value={filter} onChange={setFilter} />
+            <CategoryChips value={filter} onChange={setFilter} />
 
             {groupedMembers.length === 0 && <S.Note>No one found.</S.Note>}
             <Grid>

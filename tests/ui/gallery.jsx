@@ -9,8 +9,8 @@ import Button from '../../src/components/ui/Button'
 import DateTile from '../../src/components/ui/DateTile'
 import EmptyState from '../../src/components/ui/EmptyState'
 import FamilyCard from '../../src/components/ui/FamilyCard'
-import GroupChips from '../../src/components/ui/GroupChips'
-import GroupTiles from '../../src/components/ui/GroupTiles'
+import CategoryChips from '../../src/components/ui/CategoryChips'
+import CategoryTiles from '../../src/components/ui/CategoryTiles'
 import PersonAvatar from '../../src/components/ui/PersonAvatar'
 import SearchField from '../../src/components/ui/SearchField'
 import Skeleton from '../../src/components/ui/Skeleton'
@@ -18,6 +18,8 @@ import TextField from '../../src/components/ui/TextField'
 import TickRow from '../../src/components/ui/TickRow'
 import { GroupThumb } from '../../src/components/ui/GroupPhoto'
 import { confirmDelete, showError } from '../../src/lib/dialogs'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { DEFAULT_CATEGORIES } from '../../src/lib/categories'
 
 function Gallery() {
     const [search, setSearch] = useState('')
@@ -36,8 +38,8 @@ function Gallery() {
             <TextField label="Email" icon="mail" placeholder="Your email" />
             <TextField label="Password" icon="lock" type="password" />
             <SearchField label="Search a name" value={search} onChange={setSearch} />
-            <GroupChips value={group} onChange={setGroup} />
-            <GroupTiles totals={{ adult: 21, youth: 12, children: 9 }} />
+            <CategoryChips value={group} onChange={setGroup} />
+            <CategoryTiles totals={{ by: { Adult: 21, Youth: 12, Children: 9 } }} />
             <FamilyCard name="Santos" detail="1 of 2">
                 <div style={{ display: 'flex', gap: 14, padding: 12, alignItems: 'center' }}>
                     <PersonAvatar name="Ana Santos" category="Adult" present />
@@ -57,7 +59,7 @@ function Gallery() {
             {open && (
                 <BottomSheet title="Add a person" onClose={() => setOpen(false)}>
                     <TextField label="Name" icon="user" />
-                    <GroupChips filter={false} value="Youth" onChange={() => {}} />
+                    <CategoryChips filter={false} value="Youth" onChange={() => {}} />
                     <Button
                         variant="dangerText"
                         onClick={async () => setResult((await confirmDelete('Delete Ana?', 'Gone.')) ? 'deleted' : 'kept')}
@@ -71,8 +73,13 @@ function Gallery() {
     )
 }
 
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+queryClient.setQueryData(['categories'], DEFAULT_CATEGORIES)
+
 ReactDOM.createRoot(document.getElementById('root')).render(
     <AppThemeProvider>
-        <Gallery />
+        <QueryClientProvider client={queryClient}>
+            <Gallery />
+        </QueryClientProvider>
     </AppThemeProvider>
 )

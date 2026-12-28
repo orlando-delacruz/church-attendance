@@ -7,7 +7,7 @@ import Logo from '../../components/Logo'
 import Scene from '../../components/Scene'
 import SessionList from '../../components/SessionList'
 import Button from '../../components/ui/Button'
-import GroupTiles from '../../components/ui/GroupTiles'
+import CategoryTiles from '../../components/ui/CategoryTiles'
 import Icon from '../../components/ui/Icon'
 import { IconTile } from '../../components/ui/ListRow'
 import Skeleton from '../../components/ui/Skeleton'
@@ -29,7 +29,7 @@ function Summary({ title, session }) {
                     {cameText(totals.total)}
                 </p>
             </header>
-            <GroupTiles totals={totals} />
+            <CategoryTiles totals={totals} />
         </S.Summary>
     )
 }

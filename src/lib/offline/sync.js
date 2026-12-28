@@ -60,6 +60,12 @@ const send = {
             id: op.id, family_id: op.familyId, name: op.name, category: op.category,
             ...(op.groupId !== undefined && { group_id: op.groupId }),
         }),
+    saveCategory: (op) =>
+        supabase.from('categories').upsert({
+            id: op.id, name: op.name, plural: op.plural, color: op.color, icon: op.icon, sort: op.sort,
+        }),
+    sortCategories: (op) => supabase.rpc('sort_categories', { p_ids: op.ids }),
+    deleteCategory: (op) => supabase.rpc('delete_category', { p_id: op.id, p_move_to: op.moveTo }),
     saveGroup: (op) => supabase.from('groups').upsert({ id: op.id, name: op.name }),
     deleteGroup: (op) => supabase.from('groups').delete().eq('id', op.id),
     savePhoto: (op) =>
@@ -103,12 +109,13 @@ async function fetchPhotos(groups, have = {}) {
 
 async function pull() {
     lastPull = Date.now()
-    const [families, members, sessions, groups, positions] = await Promise.all([
+    const [families, members, sessions, groups, positions, categories] = await Promise.all([
         fetchAll('families', 'id, family_name'),
         fetchAll('members', 'id, family_id, name, category, group_id'),
         fetchAll('attendance_sessions', 'id, date, attendance_records (member_id, present)'),
         fetchAll('groups', 'id, name, photo_version'),
         fetchAll('positions', 'id, group_id, name, position_holders (member_id)'),
+        fetchAll('categories', 'id, name, plural, color, icon, sort'),
     ])
     const photos = await fetchPhotos(groups, (await read()).snapshot?.photos)
     const snapshot = {
@@ -119,6 +126,7 @@ async function pull() {
         positions: positions.map(({ id, group_id, name, position_holders }) =>
             ({ id, group_id, name, member_ids: (position_holders ?? []).map((h) => h.member_id) })),
         photos,
+        categories: categories.map(({ id, name, plural, color, icon, sort }) => ({ id, name, plural, color, icon, sort })),
         sessions: sessions.map((s) => ({
             date: s.date,
             records: s.attendance_records.map(({ member_id, present }) => ({ member_id, present })),

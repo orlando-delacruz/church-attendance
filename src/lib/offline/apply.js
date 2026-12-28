@@ -2,10 +2,12 @@
 // data: { families: [{id, family_name}], members: [{id, family_id, name, category, group_id}],
 //         sessions: [{date, records: [{member_id, present}]}],
 //         groups: [{id, name, photo_version}], positions: [{id, group_id, name, member_ids}],
-//         photos: {[group id]: {version, data}} }
+//         photos: {[group id]: {version, data}},
+//         categories: [{id, name, plural, color, icon, sort}] }
+import { DEFAULT_CATEGORIES } from '../categories.js'
 
-// A copy stored by an older release has no groups yet.
-const full = (data) => ({ groups: [], positions: [], photos: {}, ...data })
+// A copy stored by an older release has no groups or category list yet.
+const full = (data) => ({ groups: [], positions: [], photos: {}, categories: DEFAULT_CATEGORIES, ...data })
 const without = (list, id) => list.filter((x) => x.id !== id)
 const put = (list, row) => [...without(list, row.id), row]
 
@@ -49,6 +51,23 @@ export function applyOp(stored, op) {
         }
         case 'deleteSession':
             return { ...data, sessions: data.sessions.filter((s) => s.date !== op.date) }
+        case 'saveCategory': {
+            const { id, name, plural, color, icon, sort } = op
+            return { ...data, categories: put(data.categories, { id, name, plural, color, icon, sort }) }
+        }
+        case 'sortCategories':
+            return {
+                ...data,
+                categories: data.categories.map((c) =>
+                    op.ids.includes(c.id) ? { ...c, sort: op.ids.indexOf(c.id) + 1 } : c),
+            }
+        case 'deleteCategory':
+            if (data.categories.length < 2) return data
+            return {
+                ...data,
+                categories: without(data.categories, op.id),
+                members: data.members.map((m) => (m.category === op.id ? { ...m, category: op.moveTo } : m)),
+            }
         case 'saveGroup': {
             const before = data.groups.find((g) => g.id === op.id)
             const row = { id: op.id, name: op.name, photo_version: before?.photo_version ?? null }
