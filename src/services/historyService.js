@@ -1,14 +1,21 @@
 import { change, localData } from '../lib/offline/sync'
 
 // Each saved date with its records, shaped as the screens expect.
-const withPeople = ({ members, families }, session) => ({
+const withPeople = ({ members, families, groups }, session) => ({
   id: session.date,
   date: session.date,
   attendance_records: session.records.map((r) => {
     const member = members.find((m) => m.id === r.member_id)
     return {
       present: r.present,
-      members: member ? { ...member, families: families.find((f) => f.id === member.family_id) ?? null } : null,
+      members: member
+        ? {
+            ...member,
+            families: families.find((f) => f.id === member.family_id) ?? null,
+            // The group the person is in now.
+            group: groups.find((g) => g.id === member.group_id)?.name ?? null,
+          }
+        : null,
     }
   }),
 })

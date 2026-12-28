@@ -51,7 +51,7 @@ export function HelpSheet({ onClose }) {
             onClose={onClose}
             steps={[
                 ['clip', 'gold', 'Tap Attendance', 'The big yellow button.'],
-                ['tap', 'teal', 'Tap each name', 'Yellow means the person is here.'],
+                ['tap', 'teal', 'Open your group and tap each name', 'Yellow means the person is here.'],
                 ['save', 'green', 'Tap Save attendance', 'That is all. You can change it later.'],
                 ['offline', 'purple', 'No internet? Keep going', 'It is kept on this phone and sent when you open the app with internet.'],
             ]}

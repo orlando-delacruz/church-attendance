@@ -28,11 +28,30 @@ export function createDb() {
     }
     return {
         families, members, attendance_sessions: sessions, attendance_records: records,
+        groups: [], positions: [], position_holders: [], group_photos: [],
         log: [], nextId: 100,
         fail: () => null, // (method, table, url) => { status, message }
         delay: () => 0, // (method, table, url) => milliseconds
     }
 }
+
+// Two groups. Finn Cruz has none. Ana is the secretary of Emerald.
+export function createGroupDb() {
+    const db = createDb()
+    db.groups = [{ id: 'g2', name: 'Sapphire', photo_version: null }, { id: 'g1', name: 'Emerald', photo_version: null }]
+    const of = { m1: 'g1', m2: 'g1', m3: 'g1', m4: 'g2', m5: 'g2' }
+    db.members.forEach((m) => (m.group_id = of[m.id] ?? null))
+    db.positions = [{ id: 'p1', group_id: 'g1', name: 'Secretary' }]
+    db.position_holders = [{ position_id: 'p1', member_id: 'm1' }]
+    return db
+}
+
+// Who holds each position, by position name.
+export const officers = (db) =>
+    Object.fromEntries(db.positions.map((p) => [
+        p.name,
+        db.position_holders.filter((h) => h.position_id === p.id).map((h) => h.member_id).sort().join(),
+    ]))
 
 // Today already saved with everyone present.
 export function createFullDb() {
@@ -88,6 +107,39 @@ async function handle(route, db) {
         db.members.forEach((m) => db.attendance_records.push({ session_id: session.id, member_id: m.id, present: body.p_present_ids.includes(m.id) }))
         return json(200, session.id)
     }
+    // The group functions, with the rules the database keeps.
+    const keepHolders = () => {
+        db.position_holders = db.position_holders.filter((h) => {
+            const position = db.positions.find((p) => p.id === h.position_id)
+            return position && db.members.some((m) => m.id === h.member_id && m.group_id === position.group_id)
+        })
+    }
+    if (table === 'save_position') {
+        db.positions = [...db.positions.filter((p) => p.id !== body.p_id), { id: body.p_id, group_id: body.p_group_id, name: body.p_name }]
+        db.position_holders = [
+            ...db.position_holders.filter((h) => h.position_id !== body.p_id),
+            ...body.p_member_ids.map((member_id) => ({ position_id: body.p_id, member_id })),
+        ]
+        keepHolders()
+        return empty()
+    }
+    if (table === 'set_group_members') {
+        if (!db.groups.some((g) => g.id === body.p_group_id)) return json(400, { message: 'This group was deleted.' })
+        db.members.forEach((m) => {
+            if (body.p_member_ids.includes(m.id)) m.group_id = body.p_group_id
+            else if (m.group_id === body.p_group_id) m.group_id = null
+        })
+        keepHolders()
+        return empty()
+    }
+    if (table === 'save_group_photo') {
+        const group = db.groups.find((g) => g.id === body.p_group_id)
+        if (!group) return json(400, { message: 'This group was deleted.' })
+        group.photo_version = body.p_data ? body.p_version : null
+        db.group_photos = db.group_photos.filter((p) => p.group_id !== group.id)
+        if (body.p_data) db.group_photos.push({ group_id: group.id, data: body.p_data })
+        return empty()
+    }
     if (!Array.isArray(db[table])) return json(404, { message: 'no table' })
     const filters = [...url.searchParams].filter(([, v]) => v.startsWith('eq.')).map(([k, v]) => [k, v.slice(3)])
     const matches = (row) => filters.every(([k, v]) => String(row[k]) === v)
@@ -95,6 +147,9 @@ async function handle(route, db) {
     const embed = (row) => {
         if (table === 'families') return { ...row, members: db.members.filter((m) => m.family_id === row.id) }
         if (table === 'members') return withFamily(row)
+        if (table === 'positions') {
+            return { ...row, position_holders: db.position_holders.filter((h) => h.position_id === row.id) }
+        }
         if (table !== 'attendance_sessions') return row
         const attendance_records = db.attendance_records
             .filter((r) => r.session_id === row.id)
@@ -118,8 +173,10 @@ async function handle(route, db) {
     }
     if (method === 'POST') {
         const rows = [body].flat().map((row) => ({ id: `n${db.nextId++}`, ...row }))
-        // Upsert: sending the same record again replaces it.
-        db[table] = [...db[table].filter((old) => !rows.some((row) => row.id && row.id === old.id)), ...rows]
+        // Upsert: sending the same record again updates the columns sent and keeps the others.
+        const merged = rows.map((row) => ({ ...db[table].find((old) => old.id === row.id), ...row }))
+        db[table] = [...db[table].filter((old) => !rows.some((row) => row.id && row.id === old.id)), ...merged]
+        if (table === 'members') keepHolders()
         return reply(rows, 201)
     }
     if (method === 'PATCH') {
@@ -137,6 +194,12 @@ async function handle(route, db) {
             dropRecords('member_id', gone)
         }
         if (table === 'members') dropRecords('member_id', removed)
+        if (table === 'groups') {
+            db.members.forEach((m) => { if (removed.includes(m.group_id)) m.group_id = null })
+            db.positions = db.positions.filter((p) => !removed.includes(p.group_id))
+            db.group_photos = db.group_photos.filter((p) => !removed.includes(p.group_id))
+        }
+        keepHolders()
         if (table === 'attendance_sessions') dropRecords('session_id', removed)
         return empty()
     }

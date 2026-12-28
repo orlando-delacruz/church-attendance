@@ -15,6 +15,8 @@ import PersonAvatar from '../../src/components/ui/PersonAvatar'
 import SearchField from '../../src/components/ui/SearchField'
 import Skeleton from '../../src/components/ui/Skeleton'
 import TextField from '../../src/components/ui/TextField'
+import TickRow from '../../src/components/ui/TickRow'
+import { GroupThumb } from '../../src/components/ui/GroupPhoto'
 import { confirmDelete, showError } from '../../src/lib/dialogs'
 
 function Gallery() {
@@ -43,6 +45,12 @@ function Gallery() {
                     <DateTile date="2026-12-19" />
                 </div>
             </FamilyCard>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                <GroupThumb />
+                <div style={{ flex: 1 }}>
+                    <TickRow person={{ name: 'Ana Santos', category: 'Adult' }} on onChange={() => {}} />
+                </div>
+            </div>
             <Skeleton rows={2} />
             <EmptyState icon="cal" title="Nothing here yet" text="Your saved Sabbaths will show here." />
             <LoadError onRetry={() => setResult('retried')} />

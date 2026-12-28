@@ -85,26 +85,44 @@ export const Table = styled.table`
     text-align: left;
 
     th {
-        padding: 10px 20px;
+        padding: 10px 12px;
         background: ${({ theme }) => theme.surfaceHover};
         color: ${({ theme }) => theme.textSecondary};
         font-size: 14px;
     }
 
     td {
-        padding: 6px 20px;
+        padding: 6px 12px;
         border-top: 1px solid ${({ theme }) => theme.border};
-    }
-
-    th:nth-child(2),
-    td:nth-child(2) {
-        width: 130px;
     }
 
     th:last-child,
     td:last-child {
-        width: 130px;
+        width: 1%;
+        padding-right: 20px;
         text-align: right;
+    }
+
+    th:first-child,
+    td:first-child {
+        padding-left: 20px;
+    }
+
+    /* A narrow computer window has no room for a group column, so the group goes under the name. */
+    th.group,
+    td.group {
+        display: none;
+    }
+
+    @media (min-width: 1150px) {
+        th.group,
+        td.group {
+            display: table-cell;
+        }
+
+        small.group {
+            display: none;
+        }
     }
 
     tbody tr:hover {

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Layout from '../../components/layout'
 import { PageHeader } from '../../components/layout/Page'
 import { Body, Grid } from '../../components/layout/Page.styled'
 import LoadError from '../../components/LoadError'
+import PeopleTabs from '../../components/PeopleTabs'
 import BottomSheet from '../../components/ui/BottomSheet'
 import EmptyState from '../../components/ui/EmptyState'
 import FamilyCard from '../../components/ui/FamilyCard'
@@ -14,9 +15,11 @@ import { Row } from '../../components/ui/ListRow.styled'
 import PersonAvatar from '../../components/ui/PersonAvatar'
 import SearchField from '../../components/ui/SearchField'
 import Skeleton from '../../components/ui/Skeleton'
-import { confirmDelete, confirmDuplicateFamily, showSuccess } from '../../lib/dialogs'
+import { confirmDelete, confirmDuplicate, confirmMove } from '../../lib/dialogs'
 import { GROUPS } from '../../lib/groups'
 import { useMedia } from '../../lib/useMedia'
+import { useSave } from '../../lib/useSave'
+import { getGroups } from '../../services/groupsService'
 import {
     getFamilies, addFamily, editFamily, addMember, editMember, deleteMember, deleteFamily,
 } from '../../services/membersService'
@@ -27,19 +30,6 @@ import * as S from './MemberPage.styled'
 
 const byName = (a, b) => a.name.localeCompare(b.name)
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
-
-// Attendance, home and history all depend on people, so refresh everything.
-function useSave(mutationFn, message, close) {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn,
-        onSuccess: ({ queued }) => {
-            queryClient.invalidateQueries()
-            close()
-            showSuccess(queued ? 'Saved on this phone' : message)
-        },
-    })
-}
 
 function MembersPage() {
     const queryClient = useQueryClient()
@@ -56,13 +46,16 @@ function MembersPage() {
         queryFn: getFamilies,
     })
 
+    const { data: groupData } = useQuery({ queryKey: ['groups'], queryFn: getGroups })
+    const groups = groupData?.groups ?? []
+
     const { mutate: createFamily, isPending: addingFamily } = useSave((name) => addFamily(name), 'Family Added!', close)
     const { mutate: renameFamily, isPending: savingFamily } = useSave(({ id, name }) => editFamily(id, name), 'Family Updated!', close)
     const { mutate: removeFamily } = useSave((id) => deleteFamily(id), 'Family Deleted!', close)
     const { mutate: createMember, isPending: addingMember } = useSave(
-        ({ familyId, name, category }) => addMember(familyId, name, category), 'Member Added!', close)
+        ({ familyId, name, category, groupId }) => addMember(familyId, name, category, groupId), 'Member Added!', close)
     const { mutate: updateMember, isPending: savingMember } = useSave(
-        ({ id, familyId, name, category }) => editMember(id, name, category, familyId), 'Member Updated!', close)
+        ({ id, familyId, name, category, groupId }) => editMember(id, name, category, familyId, groupId), 'Member Updated!', close)
     const { mutate: removeMember } = useSave((id) => deleteMember(id), 'Member Deleted!', close)
 
     // isMutating is up to date at once, unlike isPending: stops a second fast submit.
@@ -71,14 +64,18 @@ function MembersPage() {
     const saveFamily = async (name) => {
         const family = sheet.family
         if (!idle()) return
-        if (!(await confirmDuplicateFamily(name, families, family?.id)) || !idle()) return
+        if (!(await confirmDuplicate('Family', name, families, family?.id)) || !idle()) return
         if (family) renameFamily({ id: family.id, name })
         else createFamily(name)
     }
 
-    const savePerson = (values) => {
+    const savePerson = async (values) => {
+        const { member } = sheet
         if (!idle()) return
-        if (sheet.member) updateMember({ id: sheet.member.id, ...values })
+        const from = member && groups.find((g) => g.id === member.group_id)
+        const holds = from?.positions.some((p) => p.member_ids.includes(member.id))
+        if (holds && values.groupId !== from.id && (!(await confirmMove([member.name])) || !idle())) return
+        if (member) updateMember({ id: member.id, ...values })
         else createMember(values)
     }
 
@@ -131,6 +128,7 @@ function MembersPage() {
                     <Skeleton rows={4} />
                 ) : (
                     <>
+                        <PeopleTabs current="Families" />
                         <S.Tools>
                             <SearchField label="Search a name" value={search} onChange={setSearch} />
                             <GroupChips value={filter} onChange={setFilter} />
@@ -172,7 +170,7 @@ function MembersPage() {
                                                         <b>{member.name}</b>
                                                         <S.Group $color={group.color}>
                                                             <Icon name={group.icon} size={16} />
-                                                            {group.one}
+                                                            {member.group ? `${group.one}, ${member.group}` : group.one}
                                                         </S.Group>
                                                     </span>
                                                     <Icon name="right" size={20} />
@@ -198,6 +196,7 @@ function MembersPage() {
                     key={sheet.member?.id ?? 'new'}
                     member={sheet.member}
                     families={families}
+                    groups={groups}
                     busy={addingMember || savingMember}
                     onSave={savePerson}
                     onDelete={askDeleteMember}

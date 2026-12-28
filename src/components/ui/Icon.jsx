@@ -30,6 +30,9 @@ const PATHS = {
     alert: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7.500v5.500M12 16.500v.1',
     offline: 'M7 18a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 9.500a4 4 0 0 1 .5 8M4 4l16 16',
     save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+    folder: 'M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    badge: 'M17 9a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM9 13.500L7.500 21l4.500-2.500 4.500 2.500-1.500-7.500',
+    camera: 'M4 8h3l2-3h6l2 3h3v11H4zM15.500 13a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0z',
 }
 
 // Decorative only: the text or aria-label next to it carries the meaning.

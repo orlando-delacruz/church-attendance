@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import TakeAttendancePage from './pages/TakeAttendance'
 import MembersPage from './pages/MembersPage'
+import GroupsPage from './pages/GroupsPage'
 import HistoryPage from './pages/HistoryPage'
 import HistoryDetailPage from './pages/HistoryDetailPage'
 import AccountPage from './pages/AccountPage'
@@ -41,6 +42,11 @@ function AppRoutes() {
         <Route path="/members" element={
           <ProtectedRoute user={user}>
             <MembersPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/groups/:groupId?" element={
+          <ProtectedRoute user={user}>
+            <GroupsPage />
           </ProtectedRoute>
         } />
         {/* Families are part of People now; old links still work. */}

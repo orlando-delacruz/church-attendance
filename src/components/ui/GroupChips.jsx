@@ -28,7 +28,7 @@ const Chip = styled.button`
 const ALL = { many: 'All', icon: 'people', color: '#004B3C' }
 
 // As a filter it shows "All" and plural names; in a form, one singular choice.
-function GroupChips({ value, onChange, filter = true, label = 'Group' }) {
+function GroupChips({ value, onChange, filter = true, label = 'Category' }) {
     const options = [...(filter ? [['All', ALL]] : []), ...Object.entries(GROUPS)]
 
     return (

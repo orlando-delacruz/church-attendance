@@ -6,9 +6,10 @@ A web app for tracking Sabbath School attendance. It can be installed on a phone
 
 - **Login** with an email and password. There is no sign-up screen, so accounts are created in Supabase.
 - **Home**: take today's attendance, see the last totals by group and earlier dates.
-- **Take attendance**: tap each name, or "All here" for a family. Pick an earlier date from the calendar to change it.
-- **People**: add, edit and delete people and families, with search and group filters.
-- **History**: a chart and list of saved dates, who was present, editing, deleting and PDF export.
+- **Take attendance**: tap each name, or "All here" for a family. With groups, each group is a folder that is opened and marked, then everything is saved at once. Pick an earlier date from the calendar to change it.
+- **People**: add, edit and delete people and families, with search and category filters.
+- **Groups**: add, edit and delete groups, give each a photo, choose its people, and set positions (such as Secretary) and who holds them.
+- **History**: a chart and list of saved dates, who was present, how many per group, editing, deleting and PDF export for all groups or one.
 - **Account**: what is still waiting to be sent, a short guide, installing the app, and logging out.
 - **Works offline**: after the first login, everything can be done with no internet. It is kept on the phone and sent when the app is open and internet returns.
 
@@ -38,7 +39,7 @@ React 19, Vite, styled-components, TanStack Query, React Router, Supabase. Hoste
    npm run dev
    ```
 
-The database needs the `families`, `members`, `attendance_sessions` and `attendance_records` tables (see [AGENTS.md](AGENTS.md)), then the scripts in `supabase/migrations/`.
+The database needs the `families`, `members`, `attendance_sessions` and `attendance_records` tables (see [AGENTS.md](AGENTS.md)), then the scripts in `supabase/migrations/`, in order. Run a new script before releasing the app that needs it.
 
 ## Scripts
 

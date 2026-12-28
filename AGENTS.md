@@ -25,10 +25,11 @@ Pages are in `src/pages/<Folder>/`, each with an `index.js` re-export. Routes an
 | --- | --- | --- | --- |
 | `/login` | `LoginPage/` | `stores/authStore.js` | none |
 | `/dashboard` | `DashboardPage/` | `services/historyService.js` | `recent-sessions` |
-| `/attendance/take` (`?date=yyyy-MM-dd`) | `TakeAttendance/`: page, `CalendarSheet`, `SavedScreen` | `services/attendanceService.js` | `members`, `today-session` + date, `all-sessions` (calendar) |
-| `/members` (People) | `MembersPage/`: page, `PeopleTable` (900px and wider), `PersonSheet`, `FamilySheet` | `services/membersService.js` | `families` |
+| `/attendance/take` (`?date=yyyy-MM-dd`, `?group=` id or `none`) | `TakeAttendance/`: page, `FolderList` (used once a group exists), `CalendarSheet`, `SavedScreen` | `services/attendanceService.js`, `groupsService.js` | `members`, `groups`, `today-session` + date, `all-sessions` (calendar) |
+| `/members` (People) | `MembersPage/`: page, `PeopleTable` (900px and wider), `PersonSheet`, `FamilySheet` | `services/membersService.js` | `families`, `groups` |
+| `/groups`, `/groups/:groupId` (under People; `none` = no group) | `GroupsPage/`: page, `GroupView`, `GroupSheet`, `PositionSheet`, `ChooseSheet` | `services/groupsService.js` | `groups` |
 | `/history` | `HistoryPage/` | `services/historyService.js` | `all-sessions` |
-| `/history/:sessionId` (the date) | `HistoryDetailPage/` | `services/historyService.js` | `session-detail` + id |
+| `/history/:sessionId` (the date) | `HistoryDetailPage/`: page, `ByGroup` | `services/historyService.js` | `session-detail` + id |
 | `/account` | `AccountPage/`: page, `SyncCard`, `HelpSheets` | `context/UserContext.js`, `lib/offline/` | none |
 
 Shared code, all under `src/`:
@@ -37,10 +38,13 @@ Shared code, all under `src/`:
 | --- | --- |
 | Bottom bar (phone) and side bar (wide) | `components/layout/Layout.jsx` |
 | Green page header, body, grid, card | `components/layout/Page.jsx`, `Page.styled.js` |
+| Families / Groups switch | `components/PeopleTabs.jsx` |
+| Save mutation with the success popup | `lib/useSave.js` |
+| Shrinking a chosen photo | `lib/photo.js` |
 | Buttons, fields, chips, tiles, rows, sheets, empty and loading states, icons | `components/ui/` |
 | Logo, church illustration, list of saved dates | `components/Logo.jsx`, `Scene.jsx`, `SessionList.jsx` |
 | "Could not load" with Try again | `components/LoadError.jsx` |
-| Popups: error, success, delete, unsaved, duplicate name | `lib/dialogs.js` |
+| Popups: error, success, delete, unsaved, duplicate name, leaving a position | `lib/dialogs.js` |
 | Unsaved attendance warning | `lib/useUnsavedGuard.js` |
 | PDF reports (loaded only on export) | `lib/pdf.js`, `HistoryPage/ExportSheet.jsx` |
 | Install offer and banner | `lib/install.js`, `components/InstallPrompt.jsx` |
@@ -63,23 +67,31 @@ Screens never call Supabase for data. They call `services/*`, which use `lib/off
 | `sync.js` | Sends changes in order, then downloads everything; `localData()` and `change()` |
 
 - A new kind of change needs an entry in `apply.js`, `send` in `sync.js`, and `describe` in `AccountPage/SyncCard.jsx`. Sending it twice must be safe.
-- A session's id on the phone is its date. New people and families get their `uuid` on the phone.
+- A session's id on the phone is its date. New people, families, groups and positions get their `uuid` on the phone.
+- Group photos are stored as small JPEG data URLs; a download fetches one only when `photo_version` changed.
+- A copy stored by a release without groups has no `groups`, `positions` or `photos`; `apply.js` fills them in.
 - No answer, 5xx, 401, 408 or 429 keeps a change waiting. Other errors are refusals shown to the user.
 - React Query must keep `networkMode: 'always'`, or it pauses without internet.
 - Logout clears the phone and needs internet.
 
 ## Data model
 
-Checked against the live database on 2026-12-27. All IDs are `uuid`.
+The first four tables were checked against the live database on 2026-12-27. The group tables are from `20261228000001_groups.sql`, **not yet run on the live database**; remove this note once it is. All IDs are `uuid`.
 
 | Table | Columns used |
 | --- | --- |
 | `families` | `id`, `family_name` |
-| `members` | `id`, `family_id`, `name`, `category` (`Youth`, `Adult`, `Children`) |
+| `members` | `id`, `family_id`, `name`, `category` (`Youth`, `Adult`, `Children`), `group_id` (may be empty) |
+| `groups` | `id`, `name`, `photo_version` |
+| `group_photos` | `group_id`, `data` |
+| `positions` | `id`, `group_id`, `name` |
+| `position_holders` | `position_id`, `member_id` (unique pair) |
 | `attendance_sessions` | `id`, `date` (unique) |
 | `attendance_records` | `session_id`, `member_id`, `present` (unique per session and member) |
 
 Deleting a family deletes its members; deleting a member or session deletes its records.
+Deleting a group deletes its positions and photo; its people stay without a group. Changing a person's group removes their positions in the old one (a trigger).
+The app calls `save_position`, `set_group_members` and `save_group_photo`. Reports use the group a person is in now.
 Only logged-in accounts can read or change data, and public sign-up is off.
 The app saves a date with `save_attendance(p_date, p_present_ids)`, all at once.
 Database changes are in `supabase/migrations/`, the undo script in `supabase/rollback/`.
@@ -93,7 +105,8 @@ Database changes are in `supabase/migrations/`, the undo script in `supabase/rol
 - To block repeat submits, check `queryClient.isMutating()` in the handler; `isPending` updates a moment late.
 - The router is a data router; the unsaved warning needs it.
 - `index.html` shows a splash and repairs a failed load (clears stored files, never IndexedDB); `ErrorBoundary` catches drawing errors. `vercel.json` must not rewrite `/assets/`.
-- Lists are A to Z by family, then name.
+- Lists are A to Z by family, then name. Group folders are A to Z by name.
+- On screen, "Category" is Adult / Youth / Child and "Group" is a named group.
 - `public/sw.js` stores the whole release at install; `vite.config.js` gives it the file list. Network first with a 3 second limit for pages, stored copy for hashed `/assets/`.
 - The logged-in user is remembered in `lib/session.js` so the app opens offline. Only `SIGNED_OUT` logs out.
 - `lib/supabase.js` limits data requests to 10 seconds and fails those without a login, instead of letting RLS return empty lists.

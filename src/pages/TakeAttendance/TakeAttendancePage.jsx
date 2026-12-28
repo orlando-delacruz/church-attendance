@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import Layout from "../../components/layout";
@@ -10,7 +10,7 @@ import Button from "../../components/ui/Button";
 import FamilyCard from "../../components/ui/FamilyCard";
 import GroupChips from "../../components/ui/GroupChips";
 import Icon from "../../components/ui/Icon";
-import PersonAvatar from "../../components/ui/PersonAvatar";
+import TickRow from "../../components/ui/TickRow";
 import SearchField from "../../components/ui/SearchField";
 import Skeleton from "../../components/ui/Skeleton";
 import {
@@ -18,11 +18,12 @@ import {
   getTodaySession,
   saveAttendance,
 } from "../../services/attendanceService";
+import { getGroups } from "../../services/groupsService";
 import { confirmDiscard } from "../../lib/dialogs";
 import { countByGroup, dateFromParam, formatDate } from "../../lib/format";
-import { GROUPS } from "../../lib/groups";
 import { useUnsavedGuard } from "../../lib/useUnsavedGuard";
 import CalendarSheet from "./CalendarSheet";
+import FolderList from "./FolderList";
 import SavedScreen from "./SavedScreen";
 import * as S from "./TakeAttendancePage.styled";
 
@@ -33,7 +34,8 @@ const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id
 function TakeAttendancePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [pickingDate, setPickingDate] = useState(false);
@@ -58,6 +60,10 @@ function TakeAttendancePage() {
   });
   const members = membersQuery.data ?? NONE;
 
+  // With groups, each one is a folder that is opened and marked.
+  const groupsQuery = useQuery({ queryKey: ["groups"], queryFn: getGroups });
+  const groups = groupsQuery.data?.groups ?? NONE;
+
   // gcTime 0: a revisited date is always loaded again, never shown from cache.
   const sessionQuery = useQuery({
     queryKey: ["today-session", selectedDateStr],
@@ -78,8 +84,39 @@ function TakeAttendancePage() {
   const hasDraft = draft?.date === selectedDateStr;
   const presentIds = hasDraft ? draft.ids : savedIds;
   const isUpdate = Boolean(session);
-  const isReady = session !== undefined && membersQuery.data !== undefined;
-  const loadFailed = sessionQuery.isLoadingError || membersQuery.isLoadingError;
+  const isReady =
+    session !== undefined && membersQuery.data !== undefined && groupsQuery.data !== undefined;
+  const loadFailed =
+    sessionQuery.isLoadingError || membersQuery.isLoadingError || groupsQuery.isLoadingError;
+
+  // One folder per group, and one for people without a group so no one is missed.
+  const folders = useMemo(() => {
+    if (!groups.length) return NONE;
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const rest = members.filter((m) => !groups.some((g) => g.id === m.group_id)).sort(byName);
+    const made = groups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      photo: g.photo,
+      members: members.filter((m) => m.group_id === g.id).sort(byName),
+    }));
+    return rest.length ? [...made, { id: "none", name: "No group", members: rest }] : made;
+  }, [groups, members]);
+  const folder = folders.find((f) => f.id === params.get("group"));
+
+  // The folder is in the address, so the phone's Back button closes it.
+  const openFolder = (id) => {
+    const next = new URLSearchParams(params);
+    next.set("group", id);
+    setSearch("");
+    setParams(next, { state: { inFolder: true } });
+  };
+  const closeFolder = () => {
+    if (location.state?.inFolder) return navigate(-1);
+    const next = new URLSearchParams(params);
+    next.delete("group");
+    setParams(next, { replace: true });
+  };
 
   const submit = useMutation({
     mutationFn: ({ date, ids }) => saveAttendance(date, ids),
@@ -172,6 +209,16 @@ function TakeAttendancePage() {
     submit.mutate({ date: selectedDateStr, ids: presentIds });
   };
 
+  const row = (member, note) => (
+    <TickRow
+      key={member.id}
+      person={member}
+      note={note}
+      on={presentIds.includes(member.id)}
+      onChange={() => toggleMember(member.id)}
+    />
+  );
+
   if (saved) {
     return (
       <SavedScreen
@@ -186,8 +233,24 @@ function TakeAttendancePage() {
   return (
     <Layout hideNav>
       <PageHeader
-        title="Who is here?"
-        subtitle={isUpdate ? "Already saved. You are changing it." : undefined}
+        title={folder ? folder.name : "Who is here?"}
+        subtitle={
+          folder
+            ? `${folder.members.filter((m) => presentIds.includes(m.id)).length} of ${folder.members.length} here`
+            : isUpdate
+              ? "Already saved. You are changing it."
+              : folders.length
+                ? "Open a group to mark it."
+                : undefined
+        }
+        top={
+          folder && (
+            <S.Back type="button" onClick={closeFolder}>
+              <Icon name="back" size={22} />
+              All groups
+            </S.Back>
+          )
+        }
         action={
           <S.Close type="button" aria-label="Close" onClick={() => navigate("/dashboard")}>
             <Icon name="x" />
@@ -207,10 +270,29 @@ function TakeAttendancePage() {
             onRetry={() => {
               membersQuery.refetch();
               sessionQuery.refetch();
+              groupsQuery.refetch();
             }}
           />
         ) : !isReady ? (
           <Skeleton rows={4} />
+        ) : folder ? (
+          <FolderList
+            folder={folder}
+            presentIds={presentIds}
+            onToggleAll={() => toggleFamily(folder.members)}
+            row={row}
+          />
+        ) : folders.length ? (
+          <>
+            <SearchField label="Search a name" value={search} onChange={setSearch} />
+            <FolderList.Folders
+              folders={folders}
+              search={search}
+              presentIds={presentIds}
+              onOpen={openFolder}
+              row={row}
+            />
+          </>
         ) : (
           <>
             <S.Hint>
@@ -237,26 +319,7 @@ function TakeAttendancePage() {
                       </S.AllHere>
                     }
                   >
-                    {family.map((member) => {
-                      const on = presentIds.includes(member.id);
-                      const group = GROUPS[member.category] || GROUPS.Adult;
-                      return (
-                        <S.Person key={member.id} $on={on} $color={group.color}>
-                          <input type="checkbox" checked={on} onChange={() => toggleMember(member.id)} />
-                          <PersonAvatar name={member.name} category={member.category} present={on} />
-                          <span className="text">
-                            <b>{member.name}</b>
-                            <small>
-                              <Icon name={group.icon} size={16} />
-                              {group.one}
-                            </small>
-                          </span>
-                          <S.Box $on={on} aria-hidden="true">
-                            {on && <Icon name="check" size={23} stroke={3} />}
-                          </S.Box>
-                        </S.Person>
-                      );
-                    })}
+                    {family.map((member) => row(member))}
                   </FamilyCard>
                 );
               })}

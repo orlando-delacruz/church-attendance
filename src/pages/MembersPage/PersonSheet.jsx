@@ -6,10 +6,11 @@ import SelectField from '../../components/ui/SelectField'
 import TextField from '../../components/ui/TextField'
 
 // Add a person, or edit one when `member` is given.
-function PersonSheet({ member, families, busy, onSave, onDelete, onClose }) {
+function PersonSheet({ member, families, groups, busy, onSave, onDelete, onClose }) {
     const [name, setName] = useState(member?.name ?? '')
     const [familyId, setFamilyId] = useState(member?.family_id ?? '')
     const [category, setCategory] = useState(member?.category ?? 'Adult')
+    const [groupId, setGroupId] = useState(member?.group_id ?? '')
     const ready = name.trim() && familyId !== '' && !busy
 
     return (
@@ -19,7 +20,7 @@ function PersonSheet({ member, families, busy, onSave, onDelete, onClose }) {
                     e.preventDefault()
                     // The select gives text; keep the family's own id type.
                     const family = families.find((f) => String(f.id) === String(familyId))
-                    if (ready && family) onSave({ name, category, familyId: family.id })
+                    if (ready && family) onSave({ name, category, familyId: family.id, groupId: groupId || null })
                 }}
                 style={{ display: 'contents' }}
             >
@@ -30,6 +31,14 @@ function PersonSheet({ member, families, busy, onSave, onDelete, onClose }) {
                         <option key={f.id} value={f.id}>{f.family_name}</option>
                     ))}
                 </SelectField>
+                {groups.length > 0 && (
+                    <SelectField label="Group" icon="folder" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+                        <option value="">No group</option>
+                        {groups.map((g) => (
+                            <option key={g.id} value={g.id}>{g.name}</option>
+                        ))}
+                    </SelectField>
+                )}
                 <GroupChips filter={false} value={category} onChange={setCategory} />
                 <Button type="submit" icon="check" block disabled={!ready}>Save</Button>
                 {member && (

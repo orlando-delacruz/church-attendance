@@ -39,12 +39,23 @@ const Box = styled(Card)`
     }
 `
 
+const OTHER = {
+    deleteMember: 'Delete a person',
+    deleteFamily: 'Delete a family',
+    deleteGroup: 'Delete a group',
+    deletePosition: 'Delete a position',
+    setGroupMembers: 'People in a group',
+    savePhoto: 'Group photo',
+}
+
 const describe = (op) => {
     if (op.type === 'saveAttendance') return `Attendance for ${formatDate(op.date)}`
     if (op.type === 'deleteSession') return `Delete attendance for ${formatDate(op.date)}`
     if (op.type === 'saveMember') return `Person: ${op.name}`
     if (op.type === 'saveFamily') return `Family: ${op.name}`
-    return op.type === 'deleteMember' ? 'Delete a person' : 'Delete a family'
+    if (op.type === 'saveGroup') return `Group: ${op.name}`
+    if (op.type === 'savePosition') return `Position: ${op.name}`
+    return OTHER[op.type] ?? 'A change'
 }
 
 const when = (time) =>

@@ -1,5 +1,73 @@
 import styled from 'styled-components'
 
+export const Back = styled.button`
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 46px;
+    margin-bottom: 8px;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+`
+
+export const Folder = styled.button`
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 78px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: ${({ theme }) => theme.radius.xl};
+    background: ${({ theme }) => theme.surface};
+    box-shadow: ${({ theme }) => theme.shadow};
+    color: ${({ theme }) => theme.textPrimary};
+    text-align: left;
+    cursor: pointer;
+
+    .text {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    b {
+        display: block;
+        font-size: 19px;
+    }
+
+    small {
+        color: ${({ theme }) => theme.textSecondary};
+        font-size: 15px;
+    }
+`
+
+export const Tally = styled.span`
+    flex: none;
+    padding: 4px 10px;
+    border-radius: ${({ theme }) => theme.radius.full};
+    background: ${({ $here, $all, theme }) =>
+        $all > 0 && $here === $all ? theme.accent : $here ? theme.accentSoft : theme.primaryLight};
+    color: ${({ $here, $all, theme }) =>
+        $all > 0 && $here === $all ? theme.textOnAccent : $here ? theme.accentInk : theme.primary};
+    font-size: 14px;
+    font-weight: 800;
+`
+
+export const List = styled.div`
+    overflow: hidden;
+    border-radius: ${({ theme }) => theme.radius.xl};
+    background: ${({ theme }) => theme.surface};
+    box-shadow: ${({ theme }) => theme.shadow};
+
+    > label + label {
+        border-top: 1px solid ${({ theme }) => theme.border};
+    }
+`
+
 export const DateButton = styled.button`
     display: flex;
     align-items: center;
@@ -65,68 +133,6 @@ export const AllHere = styled.button`
     color: ${({ $full, theme }) => ($full ? theme.textSecondary : theme.accentInk)};
     font-weight: 700;
     cursor: pointer;
-`
-
-export const Person = styled.label`
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 68px;
-    padding: 9px 16px;
-    background: ${({ $on }) => ($on ? '#FFF9EC' : 'transparent')};
-    cursor: pointer;
-
-    & + & {
-        border-top: 1px solid ${({ theme }) => theme.border};
-    }
-
-    /* The real checkbox stays for keyboard and screen readers, drawn by Box. */
-    input {
-        position: absolute;
-        opacity: 0;
-        width: 1px;
-        height: 1px;
-    }
-
-    &:has(input:focus-visible) {
-        outline: 3px solid ${({ theme }) => theme.accent};
-        outline-offset: -3px;
-    }
-
-    .text {
-        flex: 1;
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-
-    b {
-        display: block;
-        font-size: 18px;
-        font-weight: 600;
-    }
-
-    small {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        color: ${({ $color }) => $color};
-        font-size: 14px;
-        font-weight: 600;
-    }
-`
-
-export const Box = styled.span`
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 2px solid ${({ $on, theme }) => ($on ? theme.accent : theme.borderInput)};
-    border-radius: 50%;
-    background: ${({ $on, theme }) => ($on ? theme.accent : theme.surface)};
-    color: ${({ theme }) => theme.textOnAccent};
 `
 
 export const SaveBar = styled.div`

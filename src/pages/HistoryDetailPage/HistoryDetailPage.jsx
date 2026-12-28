@@ -12,10 +12,12 @@ import GroupTiles from '../../components/ui/GroupTiles'
 import Icon from '../../components/ui/Icon'
 import PersonAvatar from '../../components/ui/PersonAvatar'
 import SearchField from '../../components/ui/SearchField'
+import SelectField from '../../components/ui/SelectField'
 import Skeleton from '../../components/ui/Skeleton'
 import { confirmDelete, showError, showSuccess } from '../../lib/dialogs'
-import { cameText, formatDate, sessionTotals } from '../../lib/format'
+import { cameText, formatDate, groupTallies, NO_GROUP, sessionTotals } from '../../lib/format'
 import { GROUPS } from '../../lib/groups'
+import ByGroup from './ByGroup'
 import { deleteSession, getSessionDetail } from '../../services/historyService'
 import * as S from './HistoryDetail.styled'
 
@@ -39,6 +41,8 @@ function HistoryDetailPage() {
     const { sessionId } = useParams()
     const [search, setSearch] = useState('')
     const [filter, setFilter] = useState('All')
+    // A group's name, or '' for everyone.
+    const [group, setGroup] = useState('')
 
     const { data: session, isLoading, isLoadingError, refetch } = useQuery({
         queryKey: ['session-detail', sessionId],
@@ -66,16 +70,29 @@ function HistoryDetailPage() {
 
     const present = (session?.attendance_records || []).filter((r) => r.present && r.members).map((r) => r.members)
     const query = search.trim().toLowerCase()
-    const families = byFamily(
-        present.filter((m) => m.name.toLowerCase().includes(query) && (filter === 'All' || m.category === filter))
-    )
+    const shown = present.filter((m) =>
+        m.name.toLowerCase().includes(query)
+        && (filter === 'All' || m.category === filter)
+        && (!group || (m.group ?? NO_GROUP) === group))
+    const families = byFamily(shown)
+    const tallies = groupTallies(session?.attendance_records || [])
+    const azed = (people) => [...people].sort((a, b) => a.name.localeCompare(b.name))
     const totals = session ? sessionTotals(session) : null
 
     // Exports the names now shown, so a search or group filter applies.
     const savePdf = async () => {
         try {
             const { exportDate } = await import('../../lib/pdf')
-            exportDate(session.date, totals, families)
+            // With groups, the names are listed under each group.
+            const sections = tallies.length
+                ? tallies
+                    .map(({ name }) => ({
+                        title: `Group: ${name}`,
+                        people: azed(shown.filter((m) => (m.group ?? NO_GROUP) === name)),
+                    }))
+                    .filter((s) => s.people.length)
+                : families.map((f) => ({ title: `Family: ${f.name}`, people: f.people }))
+            exportDate(session.date, totals, sections, tallies)
         } catch (error) {
             showError(error)
         }
@@ -115,9 +132,18 @@ function HistoryDetailPage() {
                 ) : (
                     <>
                         <GroupTiles totals={totals} />
+                        {tallies.length > 0 && <ByGroup tallies={tallies} />}
                         <Button variant="soft" icon="download" onClick={savePdf}>Export PDF</Button>
                         <SearchField label="Search a name" value={search} onChange={setSearch} />
                         <GroupChips value={filter} onChange={setFilter} />
+                        {tallies.length > 0 && (
+                            <SelectField label="Group" icon="folder" value={group} onChange={(e) => setGroup(e.target.value)}>
+                                <option value="">All groups</option>
+                                {tallies.map((t) => (
+                                    <option key={t.name} value={t.name}>{t.name}</option>
+                                ))}
+                            </SelectField>
+                        )}
                         {families.length === 0 && <S.Note>No one found.</S.Note>}
                         <Grid>
                             {families.map((family) => (

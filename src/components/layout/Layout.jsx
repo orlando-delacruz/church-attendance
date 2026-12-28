@@ -24,7 +24,8 @@ function Layout({ children, hideNav = false }) {
                     <b>Sabbath School<br />Attendance</b>
                 </S.Brand>
                 {LINKS.map(({ label, path, icon, main }) => {
-                    const active = pathname.startsWith(path)
+                    // Groups are part of People.
+                    const active = pathname.startsWith(path) || (path === '/members' && pathname.startsWith('/groups'))
                     return (
                         <S.Item
                             key={path}

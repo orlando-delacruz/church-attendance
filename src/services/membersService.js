@@ -7,9 +7,10 @@ const cleanName = (name) => {
 }
 
 export const getFamilies = async () => {
-    const { families, members } = await localData()
+    const { families, members, groups } = await localData()
+    const named = members.map((m) => ({ ...m, group: groups.find((g) => g.id === m.group_id)?.name ?? null }))
     return families
-        .map((f) => ({ ...f, members: members.filter((m) => m.family_id === f.id) }))
+        .map((f) => ({ ...f, members: named.filter((m) => m.family_id === f.id) }))
         .sort((a, b) => a.family_name.localeCompare(b.family_name))
 }
 
@@ -19,11 +20,11 @@ export const addFamily = async (name) =>
 
 export const editFamily = async (id, name) => change({ type: 'saveFamily', id, name: cleanName(name) })
 
-export const addMember = async (familyId, name, category) =>
-    change({ type: 'saveMember', id: crypto.randomUUID(), familyId, name: cleanName(name), category })
+export const addMember = async (familyId, name, category, groupId = null) =>
+    change({ type: 'saveMember', id: crypto.randomUUID(), familyId, name: cleanName(name), category, groupId })
 
-export const editMember = async (id, name, category, familyId) =>
-    change({ type: 'saveMember', id, familyId, name: cleanName(name), category })
+export const editMember = async (id, name, category, familyId, groupId) =>
+    change({ type: 'saveMember', id, familyId, name: cleanName(name), category, groupId })
 
 export const deleteMember = (id) => change({ type: 'deleteMember', id })
 

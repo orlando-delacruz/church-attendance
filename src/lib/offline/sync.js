@@ -54,17 +54,31 @@ async function unwrap(request) {
 const send = {
     saveFamily: (op) => supabase.from('families').upsert({ id: op.id, family_name: op.name }),
     deleteFamily: (op) => supabase.from('families').delete().eq('id', op.id),
+    // An upsert only writes the columns sent, so an old change without a group leaves it alone.
     saveMember: (op) =>
-        supabase.from('members').upsert({ id: op.id, family_id: op.familyId, name: op.name, category: op.category }),
+        supabase.from('members').upsert({
+            id: op.id, family_id: op.familyId, name: op.name, category: op.category,
+            ...(op.groupId !== undefined && { group_id: op.groupId }),
+        }),
+    saveGroup: (op) => supabase.from('groups').upsert({ id: op.id, name: op.name }),
+    deleteGroup: (op) => supabase.from('groups').delete().eq('id', op.id),
+    savePhoto: (op) =>
+        supabase.rpc('save_group_photo', { p_group_id: op.id, p_version: op.version, p_data: op.data }),
+    setGroupMembers: (op) => supabase.rpc('set_group_members', { p_group_id: op.id, p_member_ids: op.memberIds }),
+    savePosition: (op) =>
+        supabase.rpc('save_position', {
+            p_id: op.id, p_group_id: op.groupId, p_name: op.name, p_member_ids: op.memberIds,
+        }),
+    deletePosition: (op) => supabase.from('positions').delete().eq('id', op.id),
     deleteMember: (op) => supabase.from('members').delete().eq('id', op.id),
     saveAttendance: (op) => supabase.rpc('save_attendance', { p_date: op.date, p_present_ids: op.presentIds }),
     deleteSession: (op) => supabase.from('attendance_sessions').delete().eq('date', op.date),
 }
 
-async function fetchAll(table, columns) {
+async function fetchAll(table, columns, key = 'id') {
     const rows = []
     for (let from = 0; ; from += PAGE) {
-        const page = await unwrap(supabase.from(table).select(columns).order('id').range(from, from + PAGE - 1))
+        const page = await unwrap(supabase.from(table).select(columns).order(key).range(from, from + PAGE - 1))
         rows.push(...page)
         if (page.length < PAGE) return rows
     }
@@ -72,16 +86,39 @@ async function fetchAll(table, columns) {
 
 let lastPull = 0
 
+// Photos are the only large part, so one is downloaded only when its version changed.
+async function fetchPhotos(groups, have = {}) {
+    const photos = {}
+    for (const { id, photo_version } of groups) {
+        if (!photo_version) continue
+        if (have[id]?.version === photo_version) {
+            photos[id] = have[id]
+            continue
+        }
+        const [row] = await unwrap(supabase.from('group_photos').select('data').eq('group_id', id))
+        if (row) photos[id] = { version: photo_version, data: row.data }
+    }
+    return photos
+}
+
 async function pull() {
     lastPull = Date.now()
-    const [families, members, sessions] = await Promise.all([
+    const [families, members, sessions, groups, positions] = await Promise.all([
         fetchAll('families', 'id, family_name'),
-        fetchAll('members', 'id, family_id, name, category'),
+        fetchAll('members', 'id, family_id, name, category, group_id'),
         fetchAll('attendance_sessions', 'id, date, attendance_records (member_id, present)'),
+        fetchAll('groups', 'id, name, photo_version'),
+        fetchAll('positions', 'id, group_id, name, position_holders (member_id)'),
     ])
+    const photos = await fetchPhotos(groups, (await read()).snapshot?.photos)
     const snapshot = {
         families: families.map(({ id, family_name }) => ({ id, family_name })),
-        members: members.map(({ id, family_id, name, category }) => ({ id, family_id, name, category })),
+        members: members.map(({ id, family_id, name, category, group_id }) =>
+            ({ id, family_id, name, category, group_id: group_id ?? null })),
+        groups: groups.map(({ id, name, photo_version }) => ({ id, name, photo_version: photo_version ?? null })),
+        positions: positions.map(({ id, group_id, name, position_holders }) =>
+            ({ id, group_id, name, member_ids: (position_holders ?? []).map((h) => h.member_id) })),
+        photos,
         sessions: sessions.map((s) => ({
             date: s.date,
             records: s.attendance_records.map(({ member_id, present }) => ({ member_id, present })),

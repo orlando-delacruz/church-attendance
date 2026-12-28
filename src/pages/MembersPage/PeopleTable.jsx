@@ -57,13 +57,14 @@ function PeopleTable({ shown, onEditPerson, onEditFamily }) {
                         <thead>
                             <tr>
                                 <th scope="col">Name</th>
-                                <th scope="col">Group</th>
+                                <th scope="col" className="group">Group</th>
+                                <th scope="col">Category</th>
                                 <th scope="col">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             {rows.map(({ person, family }) => {
-                                const group = GROUPS[person.category] || GROUPS.Adult
+                                const category = GROUPS[person.category] || GROUPS.Adult
                                 return (
                                     <tr key={person.id}>
                                         <td>
@@ -72,11 +73,13 @@ function PeopleTable({ shown, onEditPerson, onEditFamily }) {
                                                 <span>
                                                     <b>{person.name}</b>
                                                     {family && <small>{family}</small>}
+                                                    {person.group && <small className="group">{person.group}</small>}
                                                 </span>
                                             </S.Name>
                                         </td>
+                                        <td className="group">{person.group ?? 'No group'}</td>
                                         <td>
-                                            <S.Tag $color={group.color} $soft={group.soft}>{group.one}</S.Tag>
+                                            <S.Tag $color={category.color} $soft={category.soft}>{category.one}</S.Tag>
                                         </td>
                                         <td>
                                             <S.Edit type="button" aria-label={`Edit ${person.name}`} onClick={() => onEditPerson(person)}>

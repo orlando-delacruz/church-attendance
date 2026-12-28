@@ -1,18 +1,27 @@
 import { useState } from 'react'
 import BottomSheet from '../../components/ui/BottomSheet'
 import Button from '../../components/ui/Button'
+import SelectField from '../../components/ui/SelectField'
 import { showError } from '../../lib/dialogs'
+import { groupTallies, NO_GROUP } from '../../lib/format'
 import * as S from './HistoryPage.styled'
 
 function ExportSheet({ sessions, onClose }) {
     const [from, setFrom] = useState('')
     const [to, setTo] = useState('')
-    const chosen = sessions.filter((s) => (!from || s.date >= from) && (!to || s.date <= to))
+    const [group, setGroup] = useState('')
+    const names = groupTallies(sessions.flatMap((s) => s.attendance_records)).map((t) => t.name)
+    // For one group, each date keeps only that group's people.
+    const chosen = sessions
+        .filter((s) => (!from || s.date >= from) && (!to || s.date <= to))
+        .map((s) => (group
+            ? { ...s, attendance_records: s.attendance_records.filter((r) => r.members && (r.members.group ?? NO_GROUP) === group) }
+            : s))
 
     const save = async () => {
         try {
             const { exportHistory } = await import('../../lib/pdf')
-            exportHistory(chosen, from, to)
+            exportHistory(chosen, from, to, group)
             onClose()
         } catch (error) {
             showError(error)
@@ -31,6 +40,14 @@ function ExportSheet({ sessions, onClose }) {
                     <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
                 </label>
             </S.Range>
+            {names.length > 0 && (
+                <SelectField label="Group" icon="folder" value={group} onChange={(e) => setGroup(e.target.value)}>
+                    <option value="">All groups</option>
+                    {names.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                    ))}
+                </SelectField>
+            )}
             <S.Hint>
                 Leave both empty for all dates. {chosen.length} {chosen.length === 1 ? 'date' : 'dates'} will be included.
             </S.Hint>

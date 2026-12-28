@@ -23,4 +23,20 @@ export const dateFromParam = (value) => {
     return real && date <= new Date() ? date : null
 }
 
+export const NO_GROUP = 'No group'
+
+// Present and total per group, for people with a `group` name. Empty when nobody has one.
+export const groupTallies = (records) => {
+    const tallies = new Map()
+    for (const { present, members: m } of records) {
+        if (!m) continue
+        const name = m.group ?? NO_GROUP
+        const tally = tallies.get(name) ?? { name, here: 0, all: 0 }
+        tallies.set(name, { name, here: tally.here + (present ? 1 : 0), all: tally.all + 1 })
+    }
+    if (tallies.size === 1 && tallies.has(NO_GROUP)) return []
+    return [...tallies.values()].sort((a, b) =>
+        (a.name === NO_GROUP) - (b.name === NO_GROUP) || a.name.localeCompare(b.name))
+}
+
 export const cameText = (n) => (n === 1 ? 'person came' : 'people came')

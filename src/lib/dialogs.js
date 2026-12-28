@@ -70,23 +70,42 @@ export const confirmUnsentLogout = async (count) => {
 }
 
 // Resolves true when the name is new, or the user chooses to use it anyway.
-export const confirmDuplicateFamily = async (name, families, ownId) => {
+// what: 'Family', 'Group' or 'Position'. existing: the records with those names.
+export const confirmDuplicate = async (what, name, existing, ownId) => {
     const wanted = name.trim().toLowerCase()
-    const taken = families.some(
-        (f) => f.id !== ownId && f.family_name.trim().toLowerCase() === wanted
+    const taken = existing.some(
+        (x) => x.id !== ownId && (x.family_name ?? x.name).trim().toLowerCase() === wanted
     )
     if (!taken) return true
 
     const { isConfirmed } = await Swal.fire({
         target: openSheet(),
         icon: 'warning',
-        title: 'Family name already exists',
-        text: `There is already a "${name.trim()}" family.`,
+        title: `${what} name already exists`,
+        text: `There is already a "${name.trim()}" ${what.toLowerCase()}.`,
         position: position(),
         showCancelButton: true,
         confirmButtonColor: '#004B3C',
         cancelButtonColor: '#4F625B',
         confirmButtonText: 'Use it anyway',
+        cancelButtonText: 'Cancel',
+    })
+    return isConfirmed
+}
+
+// Changing group takes away the positions held in the old one.
+export const confirmMove = async (names) => {
+    const { isConfirmed } = await Swal.fire({
+        target: openSheet(),
+        icon: 'warning',
+        title: 'Remove from positions?',
+        text: `${names.join(', ')} will no longer hold a position in the old group.`,
+        position: position(),
+        showCancelButton: true,
+        focusCancel: true,
+        confirmButtonColor: '#004B3C',
+        cancelButtonColor: '#4F625B',
+        confirmButtonText: 'Yes, move',
         cancelButtonText: 'Cancel',
     })
     return isConfirmed

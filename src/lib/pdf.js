@@ -63,10 +63,10 @@ const save = (doc, name) => {
 
 const generated = () => `Generated: ${new Date().toLocaleString('en-US')}`
 
-// sessions: newest first, already limited to the chosen dates.
-export function exportHistory(sessions, from, to) {
+// sessions: newest first, already limited to the chosen dates and group.
+export function exportHistory(sessions, from, to, group) {
     const period = from || to ? `${from ? formatDate(from) : 'Start'} to ${to ? formatDate(to) : 'today'}` : 'All dates'
-    const doc = report('Attendance History Report', [`Period: ${period}`, generated()])
+    const doc = report('Attendance History Report', [`Period: ${period}${group ? `, group: ${group}` : ''}`, generated()])
     const rows = sessions.map((s) => ({ date: s.date, ...sessionTotals(s) }))
     const sum = (key) => rows.reduce((total, row) => total + row[key], 0)
     const y = summary(doc, 'Overall summary', {
@@ -78,20 +78,31 @@ export function exportHistory(sessions, from, to) {
         head: [['Date', 'Youth', 'Adult', 'Children', 'Total']],
         body: rows.map((r) => [formatDate(r.date), r.youth, r.adult, r.children, r.total]),
     })
-    save(doc, from && to ? `attendance-${from}-to-${to}.pdf` : 'attendance-all.pdf')
+    const part = group ? `-${group.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''
+    save(doc, from && to ? `attendance${part}-${from}-to-${to}.pdf` : `attendance${part}-all.pdf`)
 }
 
-// families: [{ name, people: [{ name, category }] }]
-export function exportDate(date, totals, families) {
+const groupTable = (doc, y, tallies) => {
+    heading(doc, 'By group', y)
+    return table(doc, {
+        startY: y + 4,
+        head: [['Group', 'Present', 'People']],
+        body: tallies.map((t) => [t.name, t.here, t.all]),
+    })
+}
+
+// sections: [{ title, people: [{ name, category }] }]; tallies: [{ name, here, all }]
+export function exportDate(date, totals, sections, tallies = []) {
     const doc = report('Attendance Report', [`Date: ${formatDate(date)}`, generated()])
     let y = summary(doc, 'Summary', totals)
+    if (tallies.length) y = groupTable(doc, y + 12, tallies)
     heading(doc, 'Who was present', y + 12)
     y += 10
-    for (const family of families) {
+    for (const section of sections) {
         y = table(doc, {
             startY: y + 6,
-            head: [[{ content: `Family: ${family.name}`, colSpan: 2 }]],
-            body: family.people.map((p) => [p.name, p.category]),
+            head: [[{ content: section.title, colSpan: 2 }]],
+            body: section.people.map((p) => [p.name, p.category]),
             columnStyles: { 1: { cellWidth: 40 } },
         })
     }
