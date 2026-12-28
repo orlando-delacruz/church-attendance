@@ -44,7 +44,6 @@ function Folders({ folders, search, presentIds, onOpen, row }) {
                         {!all ? 'No people yet' : count === all ? 'Everyone is here' : count ? 'Partly marked' : 'No one marked yet'}
                     </small>
                 </span>
-                <S.Tally $here={count} $all={all}>{count} of {all}</S.Tally>
                 <Icon name="right" size={20} />
             </S.Folder>
         )

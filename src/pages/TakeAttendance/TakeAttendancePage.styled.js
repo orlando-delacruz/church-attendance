@@ -45,18 +45,6 @@ export const Folder = styled.button`
     }
 `
 
-export const Tally = styled.span`
-    flex: none;
-    padding: 4px 10px;
-    border-radius: ${({ theme }) => theme.radius.full};
-    background: ${({ $here, $all, theme }) =>
-        $all > 0 && $here === $all ? theme.accent : $here ? theme.accentSoft : theme.primaryLight};
-    color: ${({ $here, $all, theme }) =>
-        $all > 0 && $here === $all ? theme.textOnAccent : $here ? theme.accentInk : theme.primary};
-    font-size: 14px;
-    font-weight: 800;
-`
-
 export const List = styled.div`
     overflow: hidden;
     border-radius: ${({ theme }) => theme.radius.xl};

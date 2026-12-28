@@ -149,15 +149,15 @@ test('choosing and moving people warns before a position is lost', async ({ page
 test('attendance is marked folder by folder and saved once', async ({ page, db, errors }) => {
     await logIn(page)
     await goTo(page, 'Attendance')
-    const folder = (name) => page.getByRole('button', { name: new RegExp(`^${name}.* of \\d`) })
-    await expect(folder('Emerald')).toContainText('0 of 3')
-    await expect(folder('No group')).toContainText('0 of 1')
+    const folder = (name) => page.getByRole('button', { name: new RegExp(`^${name}`) })
+    await expect(folder('Emerald')).toContainText('No one marked yet')
+    await expect(folder('No group')).toContainText('No one marked yet')
 
     await folder('Emerald').click()
     await expect(page.getByRole('checkbox')).toHaveCount(3)
     await tap(page, 'Ben Santos')
     await page.goBack()
-    await expect(folder('Emerald')).toContainText('1 of 3')
+    await expect(folder('Emerald')).toContainText('Partly marked')
 
     await folder('Sapphire').click()
     await page.getByRole('button', { name: 'All here' }).click()
