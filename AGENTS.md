@@ -78,7 +78,7 @@ Screens never call Supabase for data. They call `services/*`, which use `lib/off
 
 ## Data model
 
-The first four tables were checked against the live database on 2026-12-27. The group and category tables are from `20261228000001_groups.sql` and `20261229000001_categories.sql`, **not yet run on the live database**; remove this note once it is. All IDs are `uuid` except `categories.id`.
+Checked against the live database on 2026-12-28, after `20261228000001_groups.sql` and `20261229000001_categories.sql` were run. A copy of the four older tables from just before is in the private schema `backup_20261228`. All IDs are `uuid` except `categories.id`.
 
 | Table | Columns used |
 | --- | --- |

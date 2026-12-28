@@ -1,6 +1,6 @@
 # Plan: manage categories (Adult, Youth, Juniors, Children)
 
-Status: built on `feature/groups`, not released. Both database files still need to run on the live database.
+Status: built on `feature/groups`, not released. Both database files were run on the live database on 2026-12-28.
 
 ## Why
 The three categories are written into the app and the database, so a new one such as Juniors cannot be added. You should be able to add, edit and delete categories yourself.

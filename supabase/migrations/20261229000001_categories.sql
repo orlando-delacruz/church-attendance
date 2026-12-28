@@ -1,3 +1,4 @@
+-- Applied to the live database on 2026-12-28.
 -- Categories become rows that can be added, changed and removed. No person record changes:
 -- the three starting ids are the words the records already hold.
 begin;

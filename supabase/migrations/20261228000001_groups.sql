@@ -1,3 +1,4 @@
+-- Applied to the live database on 2026-12-28.
 -- Groups, their photo, their positions and who holds each one. Only adds; no existing data changes.
 begin;
 
